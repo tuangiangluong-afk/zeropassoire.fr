@@ -1,13 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Loader2, Sparkles, MapPin, Building2, Home, UserCheck, KeyRound, CheckCircle2 } from "lucide-react";
+import { track } from "./Attribution";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Sparkles, MapPin, Building2, Home, UserCheck, KeyRound } from "lucide-react";
 import DpeSelector, { type DpeClass } from "@/components/DpeSelector";
 import ResultCard from "@/components/ResultCard";
 import LeadCaptureCard from "@/components/LeadCaptureCard";
 import {
   simulate,
-  zoneFromCp,
-  climatFromZone,
   type SimulateurInput,
   type SimulateurResult,
   type StatutType,
@@ -37,8 +36,16 @@ export default function Simulator() {
     cp: "",
   });
   const [result, setResult] = useState<SimulateurResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [isUnlocked, setIsUnlocked] = useState(false);
+  const heading = useRef<HTMLDivElement>(null);
+  const surfaceValid = state.surface >= 15 && state.surface <= 450;
+  const cpValid = /^(?:0[1-9]|[1-8]\d|9[0-5])\d{3}$/.test(state.cp);
+  useEffect(() => {
+    if (step > 0) {
+      heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView({ block: "start" });
+      track("simulator_step", { step: STEPS[step] });
+    }
+  }, [step]);
 
   // Deep link from guides: /simulateur?classe=G skips step 0.
   useEffect(() => {
@@ -55,11 +62,10 @@ export default function Simulator() {
 
   function next() {
     if (step === 0 && !state.classe) return;
-    if (step === 3 && !/^\d{5}$/.test(state.cp)) return;
+    if ((step === 1 && !surfaceValid) || (step === 3 && !cpValid)) return;
     const newStep = step + 1;
     setStep(newStep);
     if (newStep === 4) {
-      setLoading(true);
       const input: SimulateurInput = {
         classe: state.classe as SimulateurInput["classe"],
         surface: state.surface,
@@ -71,24 +77,7 @@ export default function Simulator() {
       };
       const res = simulate(input);
       setResult(res);
-      setLoading(false);
-
-      // Funnel event (fire-and-forget)
-      fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          session_id: getSessionId(),
-          event_name: "simulator_completed",
-          properties: {
-            classe: state.classe,
-            surface: state.surface,
-            type: state.type,
-            statut: state.statut,
-            nouvelleClasse: res.nouvelleClasse,
-          },
-        }),
-      }).catch(() => {});
+      track("simulator_completed", { classe: input.classe, type: input.type, statut: input.statut });
     }
   }
 
@@ -99,7 +88,6 @@ export default function Simulator() {
   function restart() {
     setStep(0);
     setResult(null);
-    setIsUnlocked(false);
     setState({
       classe: null,
       statut: "occupant",
@@ -111,13 +99,8 @@ export default function Simulator() {
     });
   }
 
-  const cpValid = /^\d{5}$/.test(state.cp);
-  const cpZone = cpValid ? zoneFromCp(state.cp) : null;
-  const cpClimat = cpZone ? climatFromZone(cpZone) : null;
-  const cpDept = cpValid ? state.cp.slice(0, 2) : null;
-
   return (
-    <div className="card p-0 overflow-hidden shadow-lg border border-stone-200 bg-white">
+    <div ref={heading} tabIndex={-1} className="simulation card scroll-mt-24 outline-none p-0 overflow-hidden shadow-lg border border-stone-200 bg-white">
       {/* Progress header */}
       <div className="px-6 py-4 bg-stone-100/70 border-b border-stone-200">
         <div className="flex items-center justify-between text-xs text-stone-600 mb-2">
@@ -125,7 +108,7 @@ export default function Simulator() {
             Étape {step + 1} / {STEPS.length} &middot; {STEPS[step]}
           </span>
           <span className="inline-flex items-center gap-1 text-emerald-800 font-medium">
-            <Sparkles size={12} /> Barèmes officiels 2026
+            <Sparkles size={12} /> Estimation 2026
           </span>
         </div>
         <div className="h-1.5 bg-stone-200 rounded-full overflow-hidden">
@@ -140,12 +123,12 @@ export default function Simulator() {
         {step === 0 && (
           <StepWrapper
             title="Quelle est la classe énergétique actuelle de votre bien ?"
-            hint="Indiquée sur votre DPE. Seuls les logements E, F et G sont concernés par les obligations de sortie et aides renforcées."
+            hint="Indiquée sur votre DPE. Ce simulateur couvre les logements classés E, F ou G en métropole."
           >
             <DpeSelector value={state.classe} onChange={(v) => set("classe", v)} />
             <p className="mt-4 text-xs text-stone-500 leading-relaxed">
-              La loi Climat &amp; Résilience interdit la mise en location des classes <strong>G</strong> depuis le 01/01/2025,
-              des <strong>F</strong> en 2028 et des <strong>E</strong> en 2034.
+              Pour les baux de résidence principale concernés en métropole, le calendrier de décence énergétique exclut les logements <strong>G</strong> depuis le 01/01/2025,
+              les <strong>F</strong> en 2028 et les <strong>E</strong> en 2034.
             </p>
           </StepWrapper>
         )}
@@ -164,7 +147,7 @@ export default function Simulator() {
                     type="button"
                     onClick={() => set("statut", "occupant")}
                     className={
-                      "flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition " +
+                      "flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2.5 rounded-xl border-2 text-left transition " +
                       (state.statut === "occupant"
                         ? "border-brand-700 bg-brand-50 text-brand-900"
                         : "border-stone-300 bg-white text-stone-700 hover:border-stone-400")
@@ -180,7 +163,7 @@ export default function Simulator() {
                     type="button"
                     onClick={() => set("statut", "bailleur")}
                     className={
-                      "flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition " +
+                      "flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2.5 rounded-xl border-2 text-left transition " +
                       (state.statut === "bailleur"
                         ? "border-brand-700 bg-brand-50 text-brand-900"
                         : "border-stone-300 bg-white text-stone-700 hover:border-stone-400")
@@ -203,7 +186,7 @@ export default function Simulator() {
                     type="button"
                     onClick={() => set("type", "maison")}
                     className={
-                      "flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition " +
+                      "flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2.5 rounded-xl border-2 text-left transition " +
                       (state.type === "maison"
                         ? "border-brand-700 bg-brand-50 text-brand-900"
                         : "border-stone-300 bg-white text-stone-700 hover:border-stone-400")
@@ -219,7 +202,7 @@ export default function Simulator() {
                     type="button"
                     onClick={() => set("type", "appartement")}
                     className={
-                      "flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition " +
+                      "flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2.5 rounded-xl border-2 text-left transition " +
                       (state.type === "appartement"
                         ? "border-brand-700 bg-brand-50 text-brand-900"
                         : "border-stone-300 bg-white text-stone-700 hover:border-stone-400")
@@ -241,10 +224,11 @@ export default function Simulator() {
                     type="number"
                     min={15}
                     max={450}
-                    value={state.surface}
+                    value={state.surface || ""}
                     onChange={(e) => set("surface", Number(e.target.value) || 0)}
                     className="w-full rounded-xl border-2 border-stone-300 px-4 py-3 font-semibold text-stone-900 focus:border-brand-600 focus:outline-none"
                   />
+                  {!surfaceValid && <span className="text-sm text-red-800">Entre 15 et 450 m²</span>}
                 </Field>
                 <Field label="Mode de chauffage actuel">
                   <select
@@ -268,7 +252,7 @@ export default function Simulator() {
         {step === 2 && (
           <StepWrapper
             title="Votre profil fiscal MaPrimeRénov' 2026"
-            hint="Ce barème Anah officiel fixe le taux de subvention de vos travaux (de 30 % à 85 %). Aucun justificatif requis."
+            hint="Choisissez votre catégorie de revenus ou testez une hypothèse. Elle dépend de votre foyer et de votre région."
           >
             <div className="space-y-3">
               {[
@@ -276,25 +260,25 @@ export default function Simulator() {
                   val: "tres_modeste",
                   nom: "Bleu — Très modeste",
                   dot: "#2563eb",
-                  plafond: "Revenu fiscal jusqu'à ~23 500 € (1 part) · Prise en charge max",
+                  plafond: "Taux simulé de 80 % sur les dépenses éligibles",
                 },
                 {
                   val: "modeste",
                   nom: "Jaune — Modeste",
                   dot: "#eab308",
-                  plafond: "Revenu fiscal ~23 500 € à 30 000 € (1 part)",
+                  plafond: "Taux simulé de 60 % sur les dépenses éligibles",
                 },
                 {
                   val: "intermediaire",
                   nom: "Violet — Intermédiaire",
                   dot: "#9333ea",
-                  plafond: "Revenu fiscal ~30 000 € à 44 000 € (1 part)",
+                  plafond: "Taux simulé de 45 % sur les dépenses éligibles",
                 },
                 {
                   val: "superieur",
                   nom: "Rose — Supérieur",
                   dot: "#ec4899",
-                  plafond: "Revenu fiscal au-delà de 44 000 € (1 part)",
+                  plafond: "Taux simulé de 10 % sur les dépenses éligibles",
                 },
               ].map((p) => (
                 <button
@@ -320,7 +304,7 @@ export default function Simulator() {
               ))}
             </div>
             <p className="mt-4 text-xs text-stone-500">
-              Barème officiel Anah fixé par l'arrêté du 2 octobre 2025 pour la campagne 2026.
+              <a href="https://france-renov.gouv.fr/aides/maprimerenov-renovation-ampleur" className="underline" target="_blank" rel="noopener">Vérifiez votre catégorie sur France Rénov’</a> avant de retenir un montant.
             </p>
           </StepWrapper>
         )}
@@ -328,7 +312,7 @@ export default function Simulator() {
         {step === 3 && (
           <StepWrapper
             title="Localisation du bien (Code postal)"
-            hint="La zone climatique (H1, H2 ou H3) module le montant des Certificats d'Économies d'Énergie (CEE)."
+            hint="Ce scénario concerne la France métropolitaine. Le code postal permet de situer votre projet en cas de demande de rappel."
           >
             <Field label="Code postal (5 chiffres)">
               <div className="relative">
@@ -345,112 +329,21 @@ export default function Simulator() {
               </div>
             </Field>
 
-            {cpValid && cpZone && (
-              <div className="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-950">
-                <div className="font-semibold text-emerald-900 mb-1">
-                  Département {cpDept} &middot; Zone climatique {cpClimat}
-                </div>
-                <div className="text-xs text-emerald-800">
-                  {cpZone === 1
-                    ? "Zone H1 (climat rigoureux) : valorisation CEE maximale avec majoration hivernale."
-                    : cpZone === 3
-                    ? "Zone H3 (climat méditerranéen) : valorisation CEE ajustée au besoin de chauffage."
-                    : "Zone H2 (climat tempéré) : barème CEE standard 6e période 2026."}
-                </div>
-              </div>
-            )}
+            {state.cp.length === 5 && !cpValid && <p role="alert" className="mt-2 text-red-800">Indiquez un code postal de France métropolitaine.</p>}
           </StepWrapper>
         )}
 
-        {step === 4 && (
-          <div>
-            {loading && (
-              <div className="flex flex-col items-center justify-center py-20 text-stone-600">
-                <Loader2 className="animate-spin text-brand-700 mb-3" size={32} />
-                <span className="font-semibold text-stone-800">Calcul officiel en cours...</span>
-                <span className="text-xs text-stone-500 mt-1">Application des plafonds MaPrimeRénov' et CEE 2026</span>
-              </div>
-            )}
+        {step === 4 && result && state.classe && (
+          <div className="space-y-6">
+            <ResultCard result={result} state={{ ...state, classe: state.classe }}>
+              <LeadCaptureCard
+                state={{ classe: state.classe, surface: state.surface, cp: state.cp, chauffage: state.chauffage,
+                  type: state.type, statut: state.statut, menageIncomeBracket: state.revenus }}
+                result={result}
+              />
+            </ResultCard>
 
-            {!loading && result && (
-              <>
-                {!isUnlocked ? (
-                  <div className="space-y-6">
-                    {/* Teaser Summary Card */}
-                    <div className="p-6 sm:p-7 rounded-3xl bg-stone-900 text-white relative overflow-hidden shadow-2xl border border-stone-800">
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-                          <Sparkles size={14} /> Simulation Prête &bull; {state.classe ?? "Passoire"} vers B/C
-                        </span>
-                        <span className="text-xs text-stone-400 font-mono">Code postal {state.cp} &bull; Zone {cpClimat || "H1"}</span>
-                      </div>
-                      
-                      <h3 className="text-xl sm:text-2xl font-display font-extrabold text-white mb-2 leading-tight">
-                        Votre bien ({state.surface} m², classe {state.classe ?? "F"}) est éligible au parcours d&apos;aides renforcé 2026
-                      </h3>
-                      <p className="text-sm text-stone-300 mb-6 leading-relaxed">
-                        Le saut de classe énergétique et vos plafonds de subventions publiques ont été calculés selon les barèmes Anah et CEE 6e période 2026.
-                      </p>
-
-                      {/* Blurred Teaser Metrics */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl">
-                          <div className="text-xs text-stone-400 font-medium">Aides estimées (Anah + CEE)</div>
-                          <div className="text-xl font-black text-emerald-400 blur-sm select-none mt-1">38 500 € à 58 000 €</div>
-                          <div className="text-[11px] text-amber-300 font-semibold mt-1">🔒 Déblocage gratuit ci-dessous</div>
-                        </div>
-                        <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl">
-                          <div className="text-xs text-stone-400 font-medium">Reste à charge moyen</div>
-                          <div className="text-xl font-black text-white blur-sm select-none mt-1">10% à 25% du projet</div>
-                          <div className="text-[11px] text-amber-300 font-semibold mt-1">🔒 Déblocage gratuit ci-dessous</div>
-                        </div>
-                        <div className="p-3.5 bg-black/50 border border-white/10 rounded-2xl">
-                          <div className="text-xs text-stone-400 font-medium">Économies sur facture</div>
-                          <div className="text-xl font-black text-emerald-400 blur-sm select-none mt-1">-55% à -70% / an</div>
-                          <div className="text-[11px] text-amber-300 font-semibold mt-1">🔒 Déblocage gratuit ci-dessous</div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Formulaire de Déverrouillage */}
-                    <LeadCaptureCard
-                      state={{
-                        classe: state.classe as "E" | "F" | "G",
-                        surface: state.surface,
-                        cp: state.cp,
-                        chauffage: state.chauffage,
-                        type: state.type,
-                        statut: state.statut,
-                        menageIncomeBracket: state.revenus,
-                      }}
-                      result={result}
-                      onUnlocked={() => setIsUnlocked(true)}
-                    />
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    <div className="p-5 rounded-2xl bg-emerald-100/90 border-2 border-emerald-400 text-emerald-950 flex items-start sm:items-center gap-3 shadow-md">
-                      <CheckCircle2 size={26} className="text-emerald-700 shrink-0 mt-0.5 sm:mt-0" />
-                      <div>
-                        <div className="font-bold text-base text-emerald-900">Votre dossier est débloqué avec succès !</div>
-                        <div className="text-xs text-emerald-800 mt-0.5">Voici le détail officiel de vos subventions et travaux recommandés. Votre synthèse vous a également été envoyée par SMS et email.</div>
-                      </div>
-                    </div>
-
-                    <ResultCard
-                      result={result}
-                      state={{
-                        classe: state.classe ?? "F",
-                        surface: state.surface,
-                        statut: state.statut,
-                        type: state.type,
-                        cp: state.cp,
-                      }}
-                    />
-                  </div>
-                )}
-
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-stone-200">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-stone-200 print:hidden">
                   <button type="button" onClick={back} className="btn-secondary text-sm">
                     <ArrowLeft size={16} /> Modifier une réponse
                   </button>
@@ -462,8 +355,6 @@ export default function Simulator() {
                     Refaire une nouvelle simulation
                   </button>
                 </div>
-              </>
-            )}
           </div>
         )}
 
@@ -485,11 +376,11 @@ export default function Simulator() {
               onClick={next}
               disabled={
                 (step === 0 && !state.classe) ||
-                (step === 3 && !/^\d{5}$/.test(state.cp))
+                (step === 1 && !surfaceValid) || (step === 3 && !cpValid)
               }
               className="btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              {step === 3 ? "Calculer mon plan chiffré" : "Continuer"}
+              {step === 3 ? "Voir mon estimation" : "Continuer"}
               <ArrowRight size={16} />
             </button>
           </div>
@@ -516,14 +407,4 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       {children}
     </label>
   );
-}
-
-function getSessionId(): string {
-  if (typeof window === "undefined") return "srv";
-  let id = sessionStorage.getItem("zp_session");
-  if (!id) {
-    id = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    sessionStorage.setItem("zp_session", id);
-  }
-  return id;
 }

@@ -32,7 +32,7 @@ export default function DpeSelector({
 
   return (
     <div>
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {CLASSES.map((c) => {
           const active = value === c.code;
           const darkText = c.code === "A" || c.code === "B" || c.code === "G" || c.code === "D";
@@ -58,7 +58,7 @@ export default function DpeSelector({
             >
               <span className="font-display text-2xl font-bold">{c.code}</span>
               {c.selectable && (
-                <span className="text-[10px] font-medium leading-tight mt-1 opacity-95 text-center">
+                <span className="hidden sm:inline text-[10px] font-medium leading-tight mt-1 opacity-95 text-center">
                   {c.label}
                 </span>
               )}

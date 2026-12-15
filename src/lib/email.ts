@@ -9,7 +9,7 @@ function getFrom(): string {
 }
 
 function getNotify(): string {
-  return process.env.LEAD_NOTIFY_EMAIL || "expertbornerecharge@gmail.com";
+  return process.env.LEAD_NOTIFY_EMAIL || "contact@zeropassoire.fr";
 }
 
 export function isEmailReady(): boolean {
@@ -83,9 +83,16 @@ function buildLeadEmailHtml(email: string, sim: SimulationPayload): string {
       </div>
       <div style="border:1px solid #e7e5e4;border-top:0;padding:22px;border-radius:0 0 8px 8px;background:#fff">
         <p style="margin:0 0 14px">Bonjour,</p>
-        <p style="margin:0 0 18px">Voici le récapitulatif de votre simulation, réalisée avec les barèmes officiels 2026 (MaPrimeRénov', CEE, TVA 5,5&nbsp;%). Ce document est une estimation indicative à ±15&nbsp;%, pas un devis contractuel.</p>
+        <p style="margin:0 0 18px">Voici votre scénario de rénovation hors TVA, sous réserve d’un audit et de l’accord de l’Anah. Les montants sont indicatifs.</p>
         ${sim.input ? `<h3 style="font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#57534e;margin:20px 0 6px">Votre situation</h3><table style="width:100%;border-collapse:collapse;font-size:14px">${renderKV(sim.input as Record<string, unknown>)}</table>` : ""}
-        ${sim.result ? `<h3 style="font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#57534e;margin:20px 0 6px">Estimation chiffrée</h3><table style="width:100%;border-collapse:collapse;font-size:14px">${renderKV(sim.result as Record<string, unknown>)}</table>` : ""}
+        ${sim.result ? `<h3 style="font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#57534e;margin:20px 0 6px">Estimation chiffrée</h3><table style="width:100%;border-collapse:collapse;font-size:14px">${renderKV({
+          "Travaux HT minimum": fmtMoney(sim.result.coutTravauxMin),
+          "Travaux HT maximum": fmtMoney(sim.result.coutTravauxMax),
+          "Aide sur le coût central": sim.result.primeMpr,
+          "Budget HT après aide minimum": sim.result.resteAMinerMin,
+          "Budget HT après aide maximum": sim.result.resteAMinerMax,
+          "Classe cible": sim.result.nouvelleClasse,
+        })}</table>` : ""}
         <p style="margin:22px 0 4px;font-size:13px;color:#57534e">Une question&nbsp;? Répondez simplement à cet email, on revient vers vous sous 48&nbsp;h ouvrées.</p>
         <p style="margin:14px 0 0;font-size:12px;color:#a8a29e">Zéro Passoire — WELINK TECH · 6 rue des Bateliers, 92110 Clichy · SIREN 984 800 136. Vous ne souhaitez plus recevoir d'emails&nbsp;? Répondez « STOP ».</p>
       </div>
@@ -109,68 +116,27 @@ export async function sendLeadEmail(input: {
     ? `Zéro Passoire — nouveau message de contact`
     : `Votre plan de sortie de passoire — Zéro Passoire`;
 
-  const leadTask = !isContact
-    ? resend.emails.send({
-        from,
-        to: input.email,
-        replyTo: notify,
-        subject,
-        html: buildLeadEmailHtml(input.email, input.simulation),
-      })
-    : Promise.resolve({ data: null, error: null });
-
-  const notifyTask = resend.emails.send({
-    from,
-    to: notify,
-    subject: isContact
-      ? `Nouveau message de contact — ${input.email}`
-      : `Nouveau lead — ${input.email}`,
-    html: `<p><strong>Email&nbsp;:</strong> ${escapeHtml(input.email)}</p>
-      <p><strong>Téléphone&nbsp;:</strong> ${escapeHtml(input.phone || "—")}</p>
-      <p><strong>Consentement rappel&nbsp;:</strong> ${input.consentCallback ? "oui" : "non"}</p>
-      <p><strong>Lead ID&nbsp;:</strong> ${escapeHtml(input.leadId ?? "—")}</p>
-      <pre style="background:#fafaf9;padding:12px;border-radius:6px;font-size:12px;overflow:auto">${escapeHtml(JSON.stringify(input.simulation, null, 2))}</pre>`,
-  });
-
-  try {
-    let [a, b] = await Promise.all([leadTask, notifyTask]);
-    let err = (!isContact && a && (a as any).error) || (b && (b as any).error);
-
-    // Fallback: If primary domain rejected, retry with verified empire sender
-    if (err) {
-      const fallbackFrom = "Zéro Passoire <hello@expertbornerecharge.com>";
-      console.warn("⚠️ [Resend ZéroPassoire] Primary sender rejected, retrying with verified fallback:", err);
-
-      const retryLeadTask = !isContact
-        ? resend.emails.send({
-            from: fallbackFrom,
-            to: input.email,
-            replyTo: notify,
-            subject,
-            html: buildLeadEmailHtml(input.email, input.simulation),
-          })
-        : Promise.resolve({ data: null, error: null });
-
-      const retryNotifyTask = resend.emails.send({
-        from: fallbackFrom,
-        to: notify,
-        subject: isContact
-          ? `Nouveau message de contact — ${input.email}`
-          : `Nouveau lead — ${input.email}`,
-        html: `<p><strong>Email&nbsp;:</strong> ${escapeHtml(input.email)}</p>
-          <p><strong>Téléphone&nbsp;:</strong> ${escapeHtml(input.phone || "—")}</p>
-          <p><strong>Consentement rappel&nbsp;:</strong> ${input.consentCallback ? "oui" : "non"}</p>
-          <p><strong>Lead ID&nbsp;:</strong> ${escapeHtml(input.leadId ?? "—")}</p>
-          <pre style="background:#fafaf9;padding:12px;border-radius:6px;font-size:12px;overflow:auto">${escapeHtml(JSON.stringify(input.simulation, null, 2))}</pre>`,
-      });
-
-      [a, b] = await Promise.all([retryLeadTask, retryNotifyTask]);
-      err = (!isContact && a && (a as any).error) || (b && (b as any).error);
-    }
-
-    if (err) return { ok: false, error: typeof err === "object" ? JSON.stringify(err) : String(err) };
-    return { ok: true };
-  } catch (e: unknown) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  const message = {
+    from, to: input.email, replyTo: notify, subject,
+    html: buildLeadEmailHtml(input.email, input.simulation),
+  };
+  const notification = {
+    from, to: notify, subject: isContact ? "Nouveau message Zéro Passoire" : "Nouvelle simulation Zéro Passoire",
+    html: `<p>${escapeHtml(input.email)} · ${escapeHtml(input.phone || "—")}</p>
+      <p>Rappel demandé : ${input.consentCallback ? "oui" : "non"}</p>
+      <pre>${escapeHtml(JSON.stringify(input.simulation, null, 2))}</pre>`,
+  };
+  async function deliver(payload: typeof notification) {
+    try {
+      const first = await resend.emails.send(payload);
+      if (!first.error) return true;
+      const fallback = process.env.RESEND_FALLBACK_FROM;
+      if (!fallback) return false;
+      const retry = await resend.emails.send({ ...payload, from: fallback });
+      return !retry.error;
+    } catch { return false; }
   }
+  const [sent, notified] = await Promise.all([isContact ? Promise.resolve(false) : deliver(message), deliver(notification)]);
+  if (!notified) console.error("Lead notification failed", input.leadId);
+  return { ok: isContact ? notified : sent };
 }

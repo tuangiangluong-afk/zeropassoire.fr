@@ -14,18 +14,21 @@ export async function POST(req: NextRequest) {
   }
 
   const eventName = String(body?.eventName ?? body?.event_name ?? "unknown").slice(0, 60);
+  if (!["session_start", "simulator_click", "simulator_step", "simulator_completed", "lead_started", "callback_choice", "lead_error", "partner_click"].includes(eventName)) {
+    return NextResponse.json({ ok: false }, { status: 400 });
+  }
   const sessionIdRaw = body?.sessionId ?? body?.session_id;
   const sessionId = sessionIdRaw ? String(sessionIdRaw).slice(0, 120) : null;
   const properties = body?.properties && typeof body.properties === "object" ? body.properties : {};
 
   const client = supabaseAdmin();
-  if (!client) return NextResponse.json({ ok: true, mode: "dev" });
+  if (!client) return NextResponse.json({ ok: false }, { status: 503 });
 
-  await client.from("events").insert({
+  const { error } = await client.from("events").insert({
     session_id: sessionId,
     event_name: eventName,
     properties,
     created_at: new Date().toISOString(),
   });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: !error }, { status: error ? 503 : 200 });
 }

@@ -13,10 +13,11 @@ const BASE = SITE_URL;
 export default function sitemap(): MetadataRoute.Sitemap {
   const updated = new Date(CONTENT_UPDATED);
 
+  const simulatorUpdate = new Date("2026-12-15");
   const statics: MetadataRoute.Sitemap = [
-    { url: BASE, lastModified: updated, changeFrequency: "weekly", priority: 1 },
-    { url: `${BASE}/simulateur`, lastModified: updated, changeFrequency: "weekly", priority: 0.95 },
-    { url: `${BASE}/methode`, lastModified: updated, changeFrequency: "monthly", priority: 0.9 },
+    { url: BASE, lastModified: simulatorUpdate, changeFrequency: "weekly", priority: 1 },
+    { url: `${BASE}/simulateur`, lastModified: simulatorUpdate, changeFrequency: "weekly", priority: 0.95 },
+    { url: `${BASE}/methode`, lastModified: simulatorUpdate, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE}/operateurs`, lastModified: updated, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/marques`, lastModified: updated, changeFrequency: "weekly", priority: 0.7 },
     { url: `${BASE}/comparatifs`, lastModified: updated, changeFrequency: "weekly", priority: 0.8 },

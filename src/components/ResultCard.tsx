@@ -19,7 +19,9 @@ const eur = (n: number) =>
 export default function ResultCard({
   result,
   state,
+  children,
 }: {
+  children?: React.ReactNode;
   result: SimulateurResult;
   state: {
     classe: string;
@@ -30,7 +32,7 @@ export default function ResultCard({
   };
 }) {
   const gainYear = result.gainFactureMensuel * 12;
-  const isBailleur = state.statut === "bailleur";
+
 
   function handlePrint() {
     if (typeof window !== "undefined") {
@@ -39,14 +41,14 @@ export default function ResultCard({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="simulation-result space-y-6">
       {/* 1. HERO RESULT BANNER */}
       <div className="rounded-2xl bg-gradient-to-br from-brand-800 via-brand-900 to-stone-900 text-white p-6 sm:p-8 shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-200">
-            <CheckCircle2 size={14} /> Simulation certifiée barèmes 2026
+            <CheckCircle2 size={14} /> Scénario indicatif · 2026
           </div>
           <button
             type="button"
@@ -59,45 +61,45 @@ export default function ResultCard({
         </div>
 
         <div className="flex items-baseline gap-4 flex-wrap">
-          <div className="font-display text-5xl sm:text-6xl font-bold tracking-tight text-white">
-            Classe {result.nouvelleClasse}
+          <div className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white">
+            Objectif {result.nouvelleClasse}
           </div>
           <div className="text-emerald-200 text-lg">
-            Saut de performance : <span className="line-through text-stone-400">Classe {state.classe}</span> &rarr;{" "}
+            Hypothèse de travaux <span className="line-through text-stone-400">Classe {state.classe}</span> &rarr;{" "}
             <span className="font-bold text-white">Classe {result.nouvelleClasse}</span>
           </div>
         </div>
 
         <p className="mt-2 text-sm text-stone-300">
           Pour votre {state.type === "appartement" ? "appartement" : "maison"} de {state.surface} m²
-          {state.cp ? ` (${state.cp})` : ""} &middot; Climat {result.contexte.climat}
+          {state.cp ? ` (${state.cp})` : ""}
         </p>
 
         {/* 4 Stats Grid */}
-        <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6 border-t border-white/10">
+        <div className="mt-8 grid sm:grid-cols-2 gap-4 pt-6 border-t border-white/10">
           <StatBox
             icon={<TrendingUp className="text-stone-300" size={18} />}
-            label="Coût travaux estimé"
+            label="Travaux estimés HT"
             value={`${eur(result.coutTravauxMin)} – ${eur(result.coutTravauxMax)}`}
-            sub="Fourchette ADEME chantiers réels"
+            sub="Avant déduction des aides"
           />
           <StatBox
             icon={<BadgePercent className="text-emerald-400" size={18} />}
-            label="Aides mobilisables"
+            label="Aide estimée"
             value={eur(result.primeMpr + result.primeCee)}
-            sub="MPR + CEE déductibles"
+            sub="MaPrimeRénov’ sur le coût central"
             highlight="text-emerald-300"
           />
           <StatBox
             icon={<TrendingDown className="text-amber-300" size={18} />}
-            label="Reste à charge net"
+            label="Budget après aide, hors TVA"
             value={`${eur(result.resteAMinerMin)} – ${eur(result.resteAMinerMax)}`}
-            sub="Ce qu'il vous reste à financer"
+            sub="Si le projet est éligible"
             highlight="text-amber-200 font-bold"
           />
           <StatBox
             icon={<FileCheck className="text-emerald-300" size={18} />}
-            label="Économies sur facture"
+            label="Économies potentielles"
             value={`+${eur(result.gainFactureMensuel)} / mois`}
             sub={`Soit ${eur(gainYear)} / an économisés`}
             highlight="text-emerald-300"
@@ -105,14 +107,16 @@ export default function ResultCard({
         </div>
       </div>
 
-      {/* 2. RENTABILITÉ & AMORTISSEMENT ÉCLAIR */}
+      <p className="text-sm text-stone-700">Estimation hors TVA, sous réserve d’un audit et de l’accord de l’Anah. Ni le gain de classe ni l’aide ne sont garantis. <a className="underline" href="#detail-travaux">Voir le détail des travaux</a></p>
+      {children}
+      {gainYear > 0 && (
       <div className="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-950 flex items-start gap-4">
         <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
           <Clock size={22} />
         </div>
         <div>
           <div className="font-display font-bold text-base text-emerald-900">
-            Retour sur investissement : {result.rentabilite.amortissementMois <= 24 ? `${result.rentabilite.amortissementMois} mois` : `${result.rentabilite.amortissementAnnees} ans`}
+            Amortissement estimé · {result.rentabilite.amortissementMois <= 24 ? `${result.rentabilite.amortissementMois} mois` : `${result.rentabilite.amortissementAnnees} ans`}
           </div>
           <p className="text-sm text-emerald-900/90 mt-0.5 leading-relaxed">
             {result.rentabilite.phrase}
@@ -120,6 +124,7 @@ export default function ResultCard({
         </div>
       </div>
 
+      )}
       {/* 3. ALERTE CALENDRIER LÉGAL & SANCTIONS */}
       <div
         className={`p-5 rounded-2xl border-2 flex items-start gap-4 ${
@@ -157,8 +162,7 @@ export default function ResultCard({
         </div>
       </div>
 
-      {/* 4. POSTES DE TRAVAUX RECOMMANDÉS */}
-      <div className="card">
+      <div id="detail-travaux" className="card scroll-mt-24">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Hammer size={18} className="text-brand-700" />
@@ -171,7 +175,7 @@ export default function ResultCard({
           </span>
         </div>
         <p className="text-sm text-stone-600 mb-4">
-          Ces travaux constituent le bouquet optimal pour sauter en <strong>Classe {result.nouvelleClasse}</strong> et débloquer les aides MaPrimeRénov' Parcours Accompagné au taux maximum.
+          Exemple de travaux pour viser la classe {result.nouvelleClasse}. Vérifiez les surfaces à isoler et les équipements adaptés avec un professionnel.
         </p>
         <div className="space-y-3">
           {result.postes.map((p, idx) => (
@@ -205,26 +209,9 @@ export default function ResultCard({
             label="MaPrimeRénov' (parcours accompagné rénovation globale)"
             value={eur(result.primeMpr)}
           />
-          <Row
-            label="Certificats d'Économies d'Énergie (CEE 6e période 2026)"
-            value={eur(result.primeCee)}
-          />
-          <Row
-            label="TVA à taux réduit (5,5 % au lieu de 20 %)"
-            value="Incluse dans le devis RGE"
-          />
-          <div className="border-t border-stone-200 my-2" />
-          <Row
-            label={<strong className="text-stone-900">Total des subventions déduites</strong>}
-            value={
-              <strong className="text-emerald-800 text-base">
-                {eur(result.primeMpr + result.primeCee)}
-              </strong>
-            }
-          />
         </div>
-        <div className="mt-4 p-3 rounded-xl bg-stone-100/70 text-xs text-stone-600 leading-relaxed">
-          <strong>Rappel réglementaire :</strong> Barèmes fixés par l'arrêté du 2 octobre 2025 (MaPrimeRénov' 2026) et les fiches CEE P6 en vigueur. Montants indicatifs à ±15 %, non contractuels. Seul l'audit énergétique réglementaire réalisé par un diagnostiqueur certifié RGE permet de déposer le dossier officiel auprès de l'Anah.
+        <div className="mt-4 rounded-xl bg-stone-100 p-3 text-sm text-stone-700">
+          Le scénario suppose deux gestes d’isolation et un gain d’au moins deux classes. Les CEE ne sont pas ajoutés séparément. Vérifiez votre projet auprès de <a className="underline" href="https://france-renov.gouv.fr/aides/maprimerenov-renovation-ampleur">France Rénov’</a>.
         </div>
       </div>
     </div>

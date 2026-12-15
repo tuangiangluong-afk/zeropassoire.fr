@@ -1,6 +1,6 @@
 # zeropassoire.fr
 
-Site de sensibilisation et simulateur de sortie de passoire énergétique (logements classés F ou G au DPE).
+Site de sensibilisation et simulateur de sortie de passoire énergétique (logements classés E, F ou G au DPE).
 
 ## Stack
 
@@ -18,12 +18,18 @@ npm run dev
 
 ## Simulateur
 
-La logique de calcul est dans `src/lib/pricing.ts` (barèmes 2026 : prix travaux par m², plafonds MaPrimeRénov', CEE BAR-TH, sortie de passoire). Modifier dans ce seul fichier pour garder le simulateur cohérent avec les guides.
-
-## Capture de leads
-
-`POST /api/leads` accepte le payload du `LeadForm`. En local, log en console. En prod, brancher sur la base de votre choix (Supabase, Postgres, webhook n8n — voir commentaire dans la route).
+La logique de calcul est dans `src/lib/pricing.ts` (barèmes 2026 : prix travaux par m², plafonds MaPrimeRénov’ pour une rénovation d’ampleur, sortie de passoire). Modifier dans ce seul fichier pour garder le simulateur cohérent avec les guides.
 
 ## Déploiement
 
 Vercel, output « Standalone » non requis (serverless default).
+
+## Mesure et mise en relation
+
+Le rapport `scripts/funnel.sql` regroupe les sessions par page d’entrée sans exporter de coordonnées. Les simulations terminées, demandes enregistrées et rappels demandés sont distincts. Vérifier les ventes auprès du partenaire.
+
+Les tables de `supabase/migrations` et les variables serveur `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` sont nécessaires à l’enregistrement. L’envoi des synthèses utilise `RESEND_API_KEY`, `RESEND_FROM`, `LEAD_NOTIFY_EMAIL` et éventuellement `RESEND_FALLBACK_FROM`. Le résultat en ligne reste utilisable même en cas d’erreur.
+
+Une fois accepté par [ViteUnDevis](https://www.viteundevis.com/affiliate/), définir `NEXT_PUBLIC_VITEUNDEVIS_URL` avec le lien public HTTPS approuvé, puis redéployer. Aucune donnée du projet ne figure dans ce lien. La transmission par API est indépendante et désactivée par défaut. Conserver ce mode tant que le partenaire n’a pas confirmé le format du projet, le recueil du consentement et les catégories. Ne jamais placer de clé API dans une variable publique.
+
+Lancer `node --test scripts/test-pricing.mjs` avec Node 24 pour vérifier les scénarios du simulateur.

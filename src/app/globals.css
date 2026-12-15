@@ -36,7 +36,7 @@
 
 /* Print styling for direct PDF generation */
 @media print {
-  header, footer, nav, .print\\:hidden, #mobile-sticky, [aria-hidden="true"] {
+  header, footer, nav, .print\:hidden, #mobile-sticky, [aria-hidden="true"] {
     display: none !important;
   }
   body {
@@ -54,5 +54,20 @@
     color: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+}
+
+@media print {
+  body:has(.simulation-result) :is(main, section, div) > :not(:has(.simulation-result)):not(.simulation-result):not(.simulation-result *) {
+    display: none !important;
+  }
+  .simulation, .simulation > div {
+    padding: 0 !important;
+    overflow: visible !important;
+    break-inside: auto;
+  }
+  .simulation-result > div:first-child {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

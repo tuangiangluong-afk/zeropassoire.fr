@@ -237,6 +237,31 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           <time dateTime={CONTENT_UPDATED}>Mis à jour le {formatFrDate(CONTENT_UPDATED)}</time>
         </div>
 
+        {/* Above-the-fold conversion: one tap on the DPE class pre-fills the simulator. */}
+        <div className="mb-10 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-5 sm:p-6">
+          <p className="font-display text-lg font-bold text-stone-900 mb-1">
+            Combien d&apos;aides pour votre logement&nbsp;?
+          </p>
+          <p className="text-sm text-stone-700 mb-4">
+            Sélectionnez votre DPE pour estimer les travaux et le budget après aide, sans donner vos coordonnées.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(["G", "F", "E"] as const).map((c) => (
+              <Link
+                key={c}
+                data-placement="guide-dpe"
+                href={`/simulateur?classe=${c}`}
+                className="btn-primary !px-5 !py-2.5 text-sm"
+              >
+                Je suis en {c}
+              </Link>
+            ))}
+            <Link href="/simulateur" className="inline-flex items-center px-4 py-2.5 text-sm font-semibold text-emerald-800 underline">
+              Je ne sais pas
+            </Link>
+          </div>
+        </div>
+
         {GUIDE_COVERS[slug] && (
           <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden mb-10 border border-stone-200 shadow-sm bg-stone-100">
             <Image
@@ -249,30 +274,6 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             />
           </div>
         )}
-
-        {/* Above-the-fold conversion: one tap on the DPE class pre-fills the simulator. */}
-        <div className="mb-10 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-5 sm:p-6">
-          <p className="font-display text-lg font-bold text-stone-900 mb-1">
-            Combien d&apos;aides pour votre logement&nbsp;?
-          </p>
-          <p className="text-sm text-stone-700 mb-4">
-            Choisissez votre classe DPE actuelle&nbsp;: reste à charge et aides 2026 en 40&nbsp;secondes, gratuit.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {(["G", "F", "E"] as const).map((c) => (
-              <Link
-                key={c}
-                href={`/simulateur?classe=${c}`}
-                className="btn-primary !px-5 !py-2.5 text-sm"
-              >
-                Je suis en {c}
-              </Link>
-            ))}
-            <Link href="/simulateur" className="inline-flex items-center px-4 py-2.5 text-sm font-semibold text-emerald-800 underline">
-              Je ne sais pas
-            </Link>
-          </div>
-        </div>
 
         <div
           className="prose-zeropassoire max-w-none"
@@ -308,7 +309,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             Simulez vos aides travaux en 40 secondes
           </h3>
           <p className="text-stone-700 mb-5 text-sm">
-            Le simulateur vous donne votre reste à charge précis selon votre classe DPE.
+            Le simulateur vous donne votre budget indicatif selon votre classe DPE.
           </p>
           <Link href="/simulateur" className="btn-primary inline-flex">
             Estimer mon reste à charge

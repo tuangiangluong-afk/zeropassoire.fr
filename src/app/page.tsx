@@ -8,14 +8,14 @@ import MobileStickyBar from "@/components/MobileStickyBar";
 import { ogImageUrl } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Zéro Passoire — Sortir du DPE F ou G sans se ruiner | Barèmes 2026",
-  description: "Simulateur de sortie de passoire thermique : barèmes MaPrimeRénov' 2026 et CEE, méthode et sources publiques, fiches documentées sur 12 opérateurs et réseaux MAR.",
+  title: "Sortir d’un DPE F ou G | Simulateur gratuit Zéro Passoire",
+  description: "Quels travaux pour sortir d’une passoire thermique ? Estimez le coût, MaPrimeRénov’ et votre budget après aide. Résultat immédiat, sans inscription.",
   alternates: {
     canonical: "/",
   },
   openGraph: {
     title: "Zéro Passoire — Sortir du DPE F ou G sans se ruiner",
-    description: "Simulateur 2026 : estimez vos aides MaPrimeRénov' et CEE, comparez les opérateurs et les réseaux d'artisans RGE. Démarchage uniquement avec votre accord.",
+    description: "Simulateur 2026 : estimez votre aide MaPrimeRénov’, comparez les opérateurs et les réseaux d'artisans RGE. Démarchage uniquement avec votre accord.",
     images: [
       {
         url: ogImageUrl({
@@ -39,7 +39,7 @@ type HomeFaqItem = {
 const HOME_FAQ: HomeFaqItem[] = [
   {
     q: "Les chiffres du simulateur sont-ils fiables ?",
-    a: "Les barèmes utilisés viennent des textes officiels 2026 (arrêté MaPrimeRénov' du 2 octobre 2025, fiches CEE BAR-TH en vigueur). Les coûts de travaux sont des médianes constatées ADEME sur les chantiers 2024-2025. Ce sont des estimations à ±15 %, pas un devis contractuel.",
+    a: "Les taux et plafonds sont ceux du parcours accompagné 2026. Le simulateur propose un scénario indicatif hors TVA. Demandez un audit et comparez des devis pour valider votre projet.",
     link: { href: "/guides/aides-financieres-sortie-passoire-2026", label: "Consulter la grille complète des barèmes et primes 2026" },
   },
   {
@@ -106,7 +106,7 @@ const COMPARISON_ROWS: { label: string; zp: string; cp: string; zpOk: boolean; c
   { label: "Email ou téléphone exigés pour voir le résultat", zp: "Non, jamais", cp: "Oui, systématiquement", zpOk: true, cpOk: false },
   { label: "Transmission des coordonnées à des artisans", zp: "Uniquement avec votre accord explicite", cp: "Oui, sans choix réel", zpOk: true, cpOk: false },
   { label: "Démarchage téléphonique après inscription", zp: "Seulement si vous cochez la case", cp: "Oui, très fréquent", zpOk: true, cpOk: false },
-  { label: "Montants issus de barèmes publics 2026", zp: "MPR, CEE, TVA 5,5 %, ADEME", cp: "Fourchettes marketing « dès 1 € »", zpOk: true, cpOk: false },
+  { label: "Montants issus de barèmes publics 2026", zp: "MaPrimeRénov’ par profil", cp: "Fourchettes marketing « dès 1 € »", zpOk: true, cpOk: false },
   { label: "Indépendance commerciale vis-à-vis des artisans", zp: "Totale — commission uniquement sur opt-in explicite", cp: "Aucune — rémunérés par les artisans référencés", zpOk: true, cpOk: false },
   { label: "Sources citées (Légifrance, ADEME, SDES)", zp: "Oui, liens directs", cp: "Non", zpOk: true, cpOk: false },
   { label: "Résultat calculé en moins de 60 secondes", zp: "Oui, 5 questions", cp: "Non — questionnaire long puis rappel", zpOk: true, cpOk: false },
@@ -142,11 +142,10 @@ export default function HomePage() {
                 &nbsp;? Chiffrez votre sortie.
               </h1>
               <p className="mt-6 text-lg text-stone-200 leading-relaxed max-w-2xl">
-                Chaque poste est pondéré et rattaché à son texte officiel : arrêté MaPrimeRénov' du 2 octobre 2025, fiches CEE 6e période et coûts réels ADEME.
-                En 40 secondes : <strong className="text-white">votre reste à charge net, vos aides déduites, votre délai d'amortissement</strong> et vos obligations légales.
+                Indiquez votre DPE et la surface du logement. Découvrez <strong>les travaux possibles, leur coût et votre budget après aide</strong> sans laisser votre e-mail ni votre téléphone.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="#simulateur" className="btn-primary">
+                <Link data-placement="accueil" href="#simulateur" className="btn-primary">
                   Estimer mon reste à charge <ChevronDown size={18} />
                 </Link>
                 <Link href="/guides" className="btn-secondary !border-stone-600 !text-white !bg-transparent hover:!bg-stone-800">
@@ -156,24 +155,24 @@ export default function HomePage() {
               <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs font-mono text-stone-200">
                 <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-800/80 border border-stone-700">
                   <span className="text-emerald-400 font-bold">✓</span>
-                  <span>Arrêté 2 oct. 2025 · MPR 2026</span>
+                  <span>MaPrimeRénov’ 2026</span>
                 </div>
                 <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-800/80 border border-stone-700">
                   <span className="text-emerald-400 font-bold">✓</span>
-                  <span>Fiches CEE BAR-TH 6e période</span>
+                  <span>Travaux par poste</span>
                 </div>
                 <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-800/80 border border-stone-700">
                   <span className="text-emerald-400 font-bold">✓</span>
-                  <span>Médianes chantiers ADEME</span>
+                  <span>Budget hors TVA</span>
                 </div>
                 <div className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-800/80 border border-stone-700">
                   <span className="text-emerald-400 font-bold">✓</span>
-                  <span>0 appel · 0 donnée revendue</span>
+                  <span>Rappel facultatif</span>
                 </div>
               </div>
               <div className="mt-3 text-xs text-stone-400 flex items-center gap-2">
                 <span className="text-emerald-400 font-bold">●</span>
-                <span>Barèmes vérifiés et à jour au 25 septembre 2026 &middot; Gratuit, sans inscription</span>
+                <span>Estimation indicative &middot; Gratuit, sans inscription</span>
               </div>
             </div>
 
@@ -182,7 +181,7 @@ export default function HomePage() {
                 <div className="relative aspect-[4/3] rounded-2xl overflow-hidden">
                   <Image
                     src="/images/audit-conseil.webp"
-                    alt="Conseiller officiel en rénovation énergétique et audit DPE accompagnant un propriétaire"
+                    alt="Conseiller en rénovation énergétique et audit DPE accompagnant un propriétaire"
                     fill
                     priority
                     sizes="(max-width: 1024px) 100vw, 460px"
@@ -191,10 +190,10 @@ export default function HomePage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/20 to-transparent" />
                   <div className="absolute bottom-3 left-3 right-3 p-3.5 rounded-xl bg-stone-900/90 backdrop-blur-md border border-stone-700 text-xs">
                     <div className="font-semibold text-white flex items-center gap-1.5 mb-1">
-                      <ShieldCheck size={15} className="text-emerald-400" /> Conseil indépendant &amp; Devis vérifiés
+                      <ShieldCheck size={15} className="text-emerald-400" /> Estimation indépendante
                     </div>
                     <div className="text-stone-300 text-[11px] leading-relaxed">
-                      Barèmes officiels MaPrimeRénov' 2026, fiches CEE et calcul de rentabilité sans intermédiaire commercial.
+                      Budget de rénovation, aide estimée et projection des économies de chauffage.
                     </div>
                   </div>
                 </div>
@@ -220,11 +219,10 @@ export default function HomePage() {
               Simulateur gratuit · 40 secondes
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-stone-900">
-              Votre plan de sortie chiffré en 5 questions
+              Estimez votre budget de travaux
             <span className="sr-only">.</span></h2>
             <p className="mt-3 text-stone-600 max-w-xl mx-auto">
-              Estimation immédiate, plan d'aides détaillé envoyé par email.
-              Vous choisissez ensuite si oui ou non on vous les envoie par écrit.
+              Consultez le résultat, puis imprimez-le ou demandez une copie par e-mail.
             </p>
           </div>
           <Simulator />
@@ -334,7 +332,7 @@ export default function HomePage() {
                 </div>
               </div>
               <div className="px-5 pb-5 pt-2 border-t border-stone-100 flex items-center justify-between text-xs">
-                <span className="font-semibold text-brand-700">Primes CEE &amp; MPR déduites</span>
+                <span className="font-semibold text-brand-700">Aide selon le projet</span>
               </div>
             </div>
 
@@ -421,11 +419,10 @@ export default function HomePage() {
             <StepCard
               n={2}
               icon={<FileText className="text-brand-700" />}
-              title="On vous envoie le plan"
-              time="Email sous 30 secondes"
+              title="Vous gardez le résultat"
+              time="En ligne ou par e-mail"
             >
-              Récapitulatif chiffré, liste des postes de travaux prioritaires,
-              contacts d'artisans RGE de votre département. Un PDF, consultable hors-ligne.
+              Imprimez la simulation ou enregistrez-la en PDF depuis votre navigateur. Vous pouvez aussi demander une synthèse par e-mail.
             </StepCard>
             <StepCard
               n={3}
@@ -648,7 +645,7 @@ export default function HomePage() {
             Prêt à voir vos vrais chiffres ?
           </h2>
           <p className="text-stone-700 mb-8 max-w-xl mx-auto">
-            40 secondes, sans téléphone, sans engagement. Vous saurez exactement
+            40 secondes, sans téléphone, sans engagement. Vous pourrez estimer
             où vous en êtes.
           </p>
           <a href="#simulateur" className="btn-primary inline-flex">
@@ -764,7 +761,7 @@ export default function HomePage() {
             featureList: [
               "Calcul du reste à charge net après aides publiques",
               "Barèmes officiels MaPrimeRénov' 2026 (arrêté du 2 oct. 2025)",
-              "Primes CEE 6e période 2026 par zone climatique H1/H2/H3",
+              "Coût de travaux hors TVA",
               "Décomposition des postes de travaux pour maison et appartement",
               "Calcul de la durée de rentabilité et amortissement mensuel",
               "Vérification des échéances d'interdiction de location 2025, 2028, 2034",
@@ -797,7 +794,7 @@ export default function HomePage() {
             "@id": "https://www.zeropassoire.fr/#webpage",
             url: "https://www.zeropassoire.fr",
             name: "Zéro Passoire — simulateur indépendant de coût de sortie de passoire énergétique",
-            description: "Simulateur gratuit, sans téléphone obligatoire, basé sur les barèmes officiels MaPrimeRénov', CEE et ADEME 2026. Découvrez combien coûte vraiment la sortie d'un DPE F ou G.",
+            description: "Simulateur gratuit, sans téléphone obligatoire, basé sur les barèmes officiels MaPrimeRénov’ 2026. Découvrez combien coûte vraiment la sortie d'un DPE F ou G.",
             inLanguage: "fr-FR",
             datePublished: "2025-10-01T00:00:00Z",
             dateModified: "2026-09-26T00:00:00Z",
@@ -825,7 +822,7 @@ export default function HomePage() {
             "@id": "https://www.zeropassoire.fr/#service",
             serviceType: "Simulateur de coût de sortie de passoire énergétique",
             name: "Simulateur Zéro Passoire",
-            description: "Estimation indicative du coût de travaux de rénovation énergétique (DPE F ou G vers C), incluant MaPrimeRénov', CEE, TVA 5,5 % et PTZ. Résultat immédiat, gratuit et sans inscription.",
+            description: "Estimation indicative du coût de travaux de rénovation énergétique (DPE F ou G vers C), avec une estimation de MaPrimeRénov’. Résultat immédiat, gratuit et sans inscription.",
             provider: { "@id": "https://www.zeropassoire.fr/#organization" },
             areaServed: { "@type": "Country", name: "France" },
             availableLanguage: "fr",

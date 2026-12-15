@@ -1,3 +1,4 @@
+import { CALLBACK_CONSENT } from "./callback";
 /**
  * Module d'intégration API ViteUnDevis (affiliation BTP & rénovation énergétique).
  * Conforme aux spécifications officielles de l'API ViteUnDevis (https://www.viteundevis.com/api/get.php).
@@ -61,12 +62,6 @@ export async function pushLeadToViteUnDevis(lead: ViteUnDevisLead): Promise<Vite
 
   // Garde-fou 2 : Mode test actif -> Interception totale (ZÉRO lead envoyé)
   if (isTestMode) {
-    console.log("🛡️ [ViteUnDevis] Mode Test actif (VITEUNDEVIS_TEST_MODE) — Envoi bloqué pour protéger le compte ViteUnDevis.", {
-      email: lead.email,
-      phone: lead.phone,
-      cp: lead.postalCode,
-      classe: lead.classeDpe,
-    });
     return {
       sent: false,
       skipped: "test_mode_active_no_network_call",
@@ -83,21 +78,21 @@ export async function pushLeadToViteUnDevis(lead: ViteUnDevisLead): Promise<Vite
 
   // Garde-fou 4 : Détection pattern lead de test
   if (isTestLead(lead.email, lead.phone)) {
-    console.log("🛡️ [ViteUnDevis] Lead de test détecté — Envoi annulé pour ne pas polluer l'API ViteUnDevis:", {
-      email: lead.email,
-      phone: lead.phone,
-    });
     return {
       sent: false,
       skipped: "test_lead_pattern_detected",
     };
   }
 
+  if (!lead.clientIp || lead.clientIp === "127.0.0.1" || lead.clientIp === "::1" || !lead.nom || !lead.prenom) {
+    return { sent: false, skipped: "missing_consent_context" };
+  }
+
   // Mapping conforme à l'API ViteUnDevis
   const siteDomain = process.env.VITEUNDEVIS_SITE_NAME || "zeropassoire.fr";
-  const city = lead.city || "France";
+  const city = lead.city || "";
   const nowIso = new Date().toISOString().replace("T", " ").substring(0, 19);
-  const consentText = "J'accepte d'être contacté par téléphone par des artisans RGE certifiés pour étudier mon projet de rénovation énergétique et obtenir des devis comparatifs sans engagement.";
+  const consentText = CALLBACK_CONSENT;
 
   // Catégories ViteUnDevis : 108 = Pompe à chaleur / Chauffage, 129 = Isolation thermique
   const catId = lead.typeLogement === "maison" ? "108" : "129";
@@ -108,11 +103,11 @@ export async function pushLeadToViteUnDevis(lead: ViteUnDevisLead): Promise<Vite
 
   const formParams = new URLSearchParams({
     key: apiKey,
-    nom: lead.nom || "Proprietaire",
-    prenom: lead.prenom || "Client",
+    nom: lead.nom,
+    prenom: lead.prenom,
     email: lead.email,
     tel: lead.phone,
-    adresse1: city,
+    adresse1: "",
     adresse2: "",
     cp: lead.postalCode,
     ville: city,
@@ -130,7 +125,7 @@ export async function pushLeadToViteUnDevis(lead: ViteUnDevisLead): Promise<Vite
     consent_texte: consentText,
     consent_text: consentText,
     consent_date: nowIso,
-    consent_ip: lead.clientIp && lead.clientIp !== "127.0.0.1" ? lead.clientIp : "82.64.15.20",
+    consent_ip: lead.clientIp,
     consent_url: lead.pageUrl || `https://${siteDomain}/simulateur`,
   });
 
@@ -142,6 +137,7 @@ export async function pushLeadToViteUnDevis(lead: ViteUnDevisLead): Promise<Vite
         "User-Agent": `partenaire-apivud-${apiKey}`,
       },
       body: formParams,
+      signal: AbortSignal.timeout(4500),
     });
 
     if (!response.ok) {
@@ -150,8 +146,8 @@ export async function pushLeadToViteUnDevis(lead: ViteUnDevisLead): Promise<Vite
     }
 
     const data = await response.json();
-    console.log("📡 [zeropassoire][ViteUnDevis] Response:", data);
-    return { sent: true, success: true, partnerResponse: data };
+
+    return { sent: true, partnerResponse: data };
   } catch (err) {
     console.error("❌ [zeropassoire][ViteUnDevis] POST lead submission failed:", err);
     return { sent: false, error: err instanceof Error ? err.message : String(err) };

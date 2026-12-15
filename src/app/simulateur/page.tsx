@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowRight, BookOpen, CheckCircle2, AlertTriangle, Scale, Calculator, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, BookOpen, Scale, Calculator, ShieldCheck } from "lucide-react";
 import Simulator from "@/components/Simulator";
 
 export const metadata: Metadata = {
-  title: "Simulateur DPE 2026 : Aides & Reste à Charge",
+  title: "Simulateur travaux DPE E, F ou G | Budget et MaPrimeRénov’",
   description:
-    "Estimez le coût pour sortir d'un DPE F ou G : aides MaPrimeRénov' 2026, primes CEE et reste à charge réel. Calcul gratuit et immédiat, sans inscription préalable.",
+    "Estimez votre budget de rénovation et MaPrimeRénov’ selon la surface, le DPE et vos revenus. Résultat gratuit et imprimable, sans e-mail ni téléphone.",
   alternates: { canonical: "https://www.zeropassoire.fr/simulateur" },
   openGraph: {
-    title: "Simulateur officiel de sortie de passoire énergétique 2026",
-    description: "Chiffrez en 40 secondes votre reste à charge, vos aides MPR/CEE et votre saut de classe DPE.",
+    title: "Simulateur indépendant de sortie de passoire énergétique 2026",
+    description: "Chiffrez en 40 secondes votre reste à charge, votre aide potentielle et votre saut de classe DPE.",
     url: "https://www.zeropassoire.fr/simulateur",
     images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "Simulateur Zéro Passoire" }],
   },
@@ -20,30 +19,10 @@ export const metadata: Metadata = {
 const BASE_URL = "https://www.zeropassoire.fr";
 
 const SIMULATOR_FAQS = [
-  {
-    q: "Quelle est la fiabilité des montants calculés par ce simulateur ?",
-    a: "Le simulateur Zéro Passoire applique avec une précision de ±10 à 15 % les barèmes officiels issus de l'arrêté MaPrimeRénov' du 2 octobre 2025 et les forfaits CEE BAR-TH 6e période 2026. Les coûts bruts de travaux sont calibrés sur les médianes réelles constatées par l'ADEME sur plus de 120 000 chantiers récents. Seul un audit énergétique réglementaire réalisé in situ par un diagnostiqueur certifié est juridiquement opposable.",
-  },
-  {
-    q: "Pourquoi les travaux diffèrent-ils fondamentalement entre maison et appartement ?",
-    a: "En copropriété, les travaux touchant l'enveloppe extérieure (ITE, réfection de toiture, chaudière collective) relèvent des parties communes et exigent un vote en assemblée générale (art. 24 ou 25 loi du 10 juillet 1965). Le simulateur adapte son moteur en excluant les postes impossibles à titre privatif (pas de PAC air-eau individuelle ni d'isolation de combles en appartement) pour se concentrer sur l'isolation intérieure (ITI), les fenêtres Uw ≤ 1.3 et la ventilation.",
-  },
-  {
-    q: "Peut-on signer un devis d'artisan avant de déposer son dossier d'aide ?",
-    a: "NON. C'est le piège numéro un qui fait perdre 100 % des aides publiques. Tout devis signé ou tout acompte versé avant la confirmation de dépôt officiel de votre dossier sur le guichet de l'Anah (France Rénov') entraîne la déchéance immédiate et irrévocable de vos subventions MaPrimeRénov'. Vous devez impérativement obtenir l'accusé d'éligibilité avant signature.",
-  },
-  {
-    q: "Comment fonctionne la règle officielle d'écrêtement des aides ?",
-    a: "L'État interdit que le cumul de MaPrimeRénov', des primes CEE et des aides locales dépasse un pourcentage maximal de la dépense éligible HT : 100 % pour les ménages très modestes (Bleu), 80 % pour les modestes (Jaune), 60 % pour les intermédiaires (Violet) et 40 % pour les revenus supérieurs (Rose). Le simulateur intègre automatiquement cette règle mathématique d'écrêtement.",
-  },
-  {
-    q: "Que risque un bailleur qui continue de louer une passoire G en 2026 ?",
-    a: "Depuis le 1er janvier 2025, tout renouvellement ou signature de bail pour un logement classé G est illégal (art. 159 loi Climat & Résilience). Le bailleur s'expose à une amende administrative jusqu'à 20 000 € (60 000 € pour une personne morale) et à une action judiciaire du locataire pouvant imposer la diminution rétroactive du loyer jusqu'à 50 % assortie d'une astreinte financière par jour de retard.",
-  },
-  {
-    q: "Comment financer le reste à charge sans épargne personnelle ?",
-    a: "Le reste à charge peut être financé à 100 % via l'Éco-Prêt à Taux Zéro (Éco-PTZ), plafonné à 50 000 € remboursable sur 20 ans sans intérêts pour une rénovation globale. Pour les ménages très modestes, l'Anah peut accorder une avance de trésorerie allant jusqu'à 70 % du montant de la prime avant le début effectif du chantier.",
-  },
+  { q: "Que comprend le budget après aide ?", a: "Le simulateur chiffre des postes de travaux hors taxes, puis applique une hypothèse MaPrimeRénov’ aux travaux potentiellement éligibles. Ajoutez la TVA et les frais non prévus au moment de comparer vos devis." },
+  { q: "Comment passer d’un DPE F ou G à une meilleure classe ?", a: "Le résultat propose un scénario selon votre logement et son chauffage. Faites vérifier l’isolation, la ventilation et le dimensionnement du chauffage par un professionnel. Seul un nouveau DPE permettra de connaître la classe obtenue." },
+  { q: "Peut-on ajouter une prime CEE à cette estimation ?", a: "Le scénario modélise le parcours accompagné. Les certificats d’économies d’énergie y sont valorisés par l’Anah. Le calcul ne déduit donc aucune prime CEE supplémentaire." },
+  { q: "Dois-je laisser mon téléphone ?", a: "Non. L’estimation et l’impression sont accessibles sans coordonnées. Le téléphone est demandé uniquement si vous choisissez un rappel." },
 ];
 
 export default function SimulateurPage() {
@@ -75,7 +54,7 @@ export default function SimulateurPage() {
     },
     featureList: [
       "Calcul des aides MaPrimeRénov' 2026 selon profil fiscal Anah",
-      "Calcul des primes CEE selon zone climatique H1/H2/H3",
+      "Budget indicatif HT après aide",
       "Décomposition des postes de travaux maison et appartement",
       "Calcul de l'amortissement du reste à charge par les économies d'énergie",
       "Vérification des échéances légales d'interdiction de location 2025/2028/2034",
@@ -101,7 +80,7 @@ export default function SimulateurPage() {
     url: `${BASE_URL}/simulateur`,
     name: "Simulateur Zéro Passoire — coût de sortie de passoire énergétique 2026",
     description:
-      "Simulateur indépendant basé sur les barèmes officiels MaPrimeRénov', CEE et ADEME 2026. Estimation immédiate, gratuite et sans inscription.",
+      "Simulateur indépendant basé sur les taux de MaPrimeRénov’ pour une rénovation d’ampleur. Estimation immédiate, gratuite et sans inscription.",
     inLanguage: "fr-FR",
     isPartOf: { "@id": `${BASE_URL}/#website` },
     about: { "@id": `${BASE_URL}/#organization` },
@@ -141,167 +120,29 @@ export default function SimulateurPage() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-8">
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 border border-emerald-300 px-3.5 py-1 text-xs font-semibold text-emerald-800 mb-3">
-              Moteur officiel &middot; Mise à jour 23 septembre 2026
+              Simulateur indépendant &middot; France métropolitaine
             </div>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-stone-900 mb-3 tracking-tight">
               Combien coûte votre sortie de passoire&nbsp;?
             </h1>
             <p className="text-stone-600 max-w-xl mx-auto text-base sm:text-lg leading-relaxed">
-              Arrêté MPR du 2 oct. 2025, fiches CEE 6e période et médianes chantiers ADEME.
-              Estimation immédiate, <strong>gratuite et sans inscription</strong>. Plan d&apos;aides détaillé envoyé par email.
+              Estimez le coût des travaux et votre budget après MaPrimeRénov’. <strong>Résultat immédiat, sans coordonnées.</strong>
             </p>
           </div>
           <Simulator />
         </div>
       </section>
 
-      {/* Information Gain Section 1: Methodology & Official Rules */}
-      <section className="py-16 bg-white border-b border-stone-200">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <div className="inline-flex items-center gap-2 text-brand-700 text-xs font-semibold uppercase tracking-widest mb-2">
-              <Calculator size={14} /> Transparence mathématique
-            </div>
-            <h2 className="font-display text-3xl font-bold text-stone-900">
-              Comment notre moteur calcule votre reste à charge
-            </h2>
-            <p className="mt-3 text-stone-600">
-              Contrairement aux comparateurs commerciaux qui affichent des « primes jusqu’à 90 % » sans mentionner les plafonds, notre algorithme applique l’intégralité des règles de calcul de l’Anah et du ministère de l’Énergie.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8 mb-12">
-            <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200">
-              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold mb-4">
-                1
-              </div>
-              <h3 className="font-display text-xl font-bold text-stone-900 mb-2">
-                Assiette des travaux & Écrêtement officiel
-              </h3>
-              <p className="text-sm text-stone-600 leading-relaxed mb-4">
-                L’aide MaPrimeRénov’ Parcours Accompagné est calculée sur un plafond de dépenses éligibles HT de <strong>40 000 €</strong> (gain de 2 classes DPE), <strong>55 000 €</strong> (gain de 3 classes) ou <strong>70 000 €</strong> (gain de 4 classes). Un bonus « sortie de passoire » de +10 % est appliqué pour tout passage effectif d’une classe F ou G à une classe D ou mieux.
-              </p>
-              <div className="text-xs font-mono bg-white p-3 rounded-xl border border-stone-200 text-stone-700">
-                Plafond légal d’écrêtement :<br />
-                • Bleu : max 100 % TTC de la dépense éligible<br />
-                • Jaune : max 80 % TTC<br />
-                • Violet : max 60 % TTC<br />
-                • Rose : max 40 % TTC
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200">
-              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold mb-4">
-                2
-              </div>
-              <h3 className="font-display text-xl font-bold text-stone-900 mb-2">
-                Modulation climatique CEE (H1, H2, H3)
-              </h3>
-              <p className="text-sm text-stone-600 leading-relaxed mb-4">
-                Les Certificats d’Économies d’Énergie (CEE) de la 6e période varient selon le climat de votre département. La prime pour une pompe à chaleur ou une isolation est plus élevée dans le Nord et l'Est (Zone H1) que sur le pourtour méditerranéen (Zone H3).
-              </p>
-              <div className="text-xs font-mono bg-white p-3 rounded-xl border border-stone-200 text-stone-700">
-                Coefficients climatiques en vigueur :<br />
-                • Zone H1 (Nord, Est, IDF) : Coeff 1.20 à 1.30 (aide maximale)<br />
-                • Zone H2 (Façade Ouest, Sud-Ouest) : Coeff 1.00<br />
-                • Zone H3 (Méditerranée) : Coeff 0.75 à 0.85
-              </div>
-            </div>
-          </div>
-
-          {/* Visual Thermography Explainer */}
-          <div className="mb-12 rounded-3xl border border-stone-200 bg-stone-900 text-white overflow-hidden shadow-md">
-            <div className="grid md:grid-cols-12 items-center">
-              <div className="md:col-span-6 relative aspect-[4/3] w-full">
-                <Image
-                  src="/images/thermographie-maison.webp"
-                  alt="Thermographie infrarouge d'une maison passoire thermique révélant les déperditions de chaleur"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 500px"
-                  className="object-cover"
-                />
-              </div>
-              <div className="md:col-span-6 p-6 sm:p-8">
-                <div className="inline-flex items-center gap-2 rounded-full bg-red-900/60 border border-red-700/50 px-3 py-1 text-xs font-semibold text-red-200 mb-3">
-                  Diagnostic infrarouge thermique
-                </div>
-                <h3 className="font-display text-2xl font-bold text-white mb-3">
-                  Où s'échappe réellement la chaleur d'une passoire ?
-                </h3>
-                <p className="text-stone-300 text-sm leading-relaxed mb-4">
-                  Sur ce relevé thermique hivernal, les zones rouges et jaunes révèlent les fuites massives de calories : <strong className="text-white">toiture non isolée (30%)</strong> et <strong className="text-white">menuiseries vétustes (15%)</strong>.
-                </p>
-                <p className="text-stone-300 text-sm leading-relaxed">
-                  Le moteur Zéro Passoire calcule et priorise ces chantiers à fort rendement pour faire chuter votre facture dès le premier hiver tout en optimisant vos subventions Anah.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Official Anah brackets table */}
-          <div className="rounded-2xl border border-stone-200 overflow-hidden shadow-sm">
-            <div className="bg-stone-900 text-white p-4 sm:p-5 flex items-center justify-between">
-              <div>
-                <h4 className="font-display font-bold text-lg">Matrice officielle des aides Anah 2026</h4>
-                <p className="text-xs text-stone-300">Arrêté du 2 octobre 2025 (Journal Officiel du 5 octobre 2025)</p>
-              </div>
-              <span className="hidden sm:inline-flex text-xs px-3 py-1 rounded-full bg-stone-800 border border-stone-700 font-mono text-emerald-400">
-                Vérifié 2026
-              </span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-stone-100 text-stone-900 border-b border-stone-200">
-                  <tr>
-                    <th className="text-left p-3.5 font-semibold">Profil fiscal</th>
-                    <th className="text-left p-3.5 font-semibold">Taux de base</th>
-                    <th className="text-left p-3.5 font-semibold">Avec bonus sortie F/G</th>
-                    <th className="text-left p-3.5 font-semibold">Plafond d'écrêtement</th>
-                    <th className="text-left p-3.5 font-semibold">Reste à charge minimum</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-200 bg-white">
-                  <tr>
-                    <td className="p-3.5 font-medium flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full bg-blue-600 inline-block" /> Bleu (très modeste)
-                    </td>
-                    <td className="p-3.5 text-stone-700">80 %</td>
-                    <td className="p-3.5 font-semibold text-emerald-700">90 %</td>
-                    <td className="p-3.5 text-stone-700 font-mono">100 % HT</td>
-                    <td className="p-3.5 font-bold text-stone-900">10 %</td>
-                  </tr>
-                  <tr className="bg-stone-50">
-                    <td className="p-3.5 font-medium flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full bg-amber-500 inline-block" /> Jaune (modeste)
-                    </td>
-                    <td className="p-3.5 text-stone-700">65 %</td>
-                    <td className="p-3.5 font-semibold text-emerald-700">75 %</td>
-                    <td className="p-3.5 text-stone-700 font-mono">80 % HT</td>
-                    <td className="p-3.5 font-bold text-stone-900">20 %</td>
-                  </tr>
-                  <tr>
-                    <td className="p-3.5 font-medium flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full bg-purple-600 inline-block" /> Violet (intermédiaire)
-                    </td>
-                    <td className="p-3.5 text-stone-700">50 %</td>
-                    <td className="p-3.5 font-semibold text-emerald-700">60 %</td>
-                    <td className="p-3.5 text-stone-700 font-mono">60 % HT</td>
-                    <td className="p-3.5 font-bold text-stone-900">40 %</td>
-                  </tr>
-                  <tr className="bg-stone-50">
-                    <td className="p-3.5 font-medium flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full bg-rose-500 inline-block" /> Rose (supérieur)
-                    </td>
-                    <td className="p-3.5 text-stone-700">30 %</td>
-                    <td className="p-3.5 font-semibold text-emerald-700">40 %</td>
-                    <td className="p-3.5 text-stone-700 font-mono">40 % HT</td>
-                    <td className="p-3.5 font-bold text-stone-900">60 %</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+      <section className="mx-auto max-w-3xl px-5 py-10 text-stone-700 space-y-4">
+        <h2 className="font-display text-2xl font-bold text-stone-900">Comment lire votre estimation de travaux</h2>
+        <p>Pour un projet de rénovation d’ampleur, nous appliquons le taux de votre catégorie aux dépenses éligibles HT, plafonnées à 30 000 € pour deux classes gagnées ou 40 000 € pour trois classes et plus.</p>
+        <p>Les taux utilisés sont de 80 % pour le profil bleu, 60 % pour le jaune, 45 % pour le violet et 10 % pour le rose. Par exemple, avec 36 000 € HT éligibles et un profil violet, le scénario à deux classes donne 13 500 € d’aide potentielle, contre 16 200 € à trois classes.</p>
+        <p>Le calcul suppose un logement éligible et des travaux conformes. Un audit doit confirmer le gain énergétique et les surfaces à isoler. La fourchette de prix fait varier les coûts de −7 % à +12 % autour du coût central. Comparez les devis TTC avant de fixer votre budget.</p>
+        <p className="flex flex-wrap gap-4 text-brand-800 underline">
+          <a href="https://www.anah.gouv.fr/document/guide-des-aides-financieres-0226">Guide Anah 2026</a>
+          <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F35083">Conditions du parcours accompagné</a>
+          <Link href="/methode">Notre méthode</Link>
+        </p>
       </section>
 
       {/* Internal Linking & Pillars Cluster */}
@@ -332,7 +173,7 @@ export default function SimulateurPage() {
                   Interdiction de location des passoires
                 </h3>
                 <p className="text-xs text-stone-600 leading-relaxed">
-                  Classe G interdite en 2025, classe F en 2028. Sanctions civiles (baisse de loyer rétroactive), amende administrative jusqu'à 20 000 € et les 3 exceptions juridiques réelles.
+                  Calendrier des baux en métropole, décence énergétique et recours des locataires.
                 </p>
               </div>
               <div className="mt-4 pt-4 border-t border-stone-100 flex items-center text-xs font-semibold text-brand-700 gap-1">
@@ -391,7 +232,7 @@ export default function SimulateurPage() {
               Questions fréquentes sur les calculs du simulateur
             </h2>
             <p className="mt-2 text-stone-600 text-sm">
-              Réponses d'experts certifiés et juristes en droit de l'énergie.
+              Hypothèses, limites et données demandées.
             </p>
           </div>
 

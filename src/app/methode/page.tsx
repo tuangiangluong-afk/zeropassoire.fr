@@ -138,13 +138,10 @@ export default function MethodePage() {
 
         <Section icon={<Wrench size={18} />} title="Comment le simulateur calcule">
           <p>
-            Le simulateur applique les barèmes publics en vigueur : arrêté du 2 octobre 2025 pour
-            MaPrimeRénov&apos; 2026, fiches CEE de la 6ᵉ période, TVA à 5,5 % et plafonds de
-            l&apos;éco-PTZ. Les coûts de travaux sont des médianes de marché par poste (isolation,
-            menuiseries, pompe à chaleur, ventilation) et par type de bâti.
+            Le simulateur estime un budget hors TVA pour une rénovation d’ampleur en métropole. Le gain de classe est une hypothèse. Les dépenses éligibles sont plafonnées à 30 000 € HT pour deux classes et 40 000 € HT au-delà. Les CEE ne sont pas déduits une seconde fois. Consultez le <a className="underline" href="https://www.anah.gouv.fr/document/guide-des-aides-financieres-0226">guide de l’Anah 2026</a>.
           </p>
           <p>
-            Le résultat est une <strong>estimation à ±15 %</strong>, non contractuelle. Il ne tient
+            Le résultat est une estimation non contractuelle. Il ne tient
             pas compte de l&apos;état réel du bâti, des contraintes de copropriété, des
             surprimes techniques (amiante, plomb, accès) ni de la disponibilité locale des
             artisans. Un seul document fait foi : le devis, puis l&apos;audit réglementaire pour

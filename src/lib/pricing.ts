@@ -1,10 +1,5 @@
-/**
- * Barèmes 2026 pour simulateur de sortie de passoire énergétique.
- * Sources : ARRÊTÉ du 2 octobre 2025 (MaPrimeRénov' 2026), Barème CEE
- * BAR-TH-105 / 106 / 129 / 164, prix observés ADEME 2024-2026.
- * Toute modification doit être répercutée dans les guides MDX.
- */
-
+// Scénario indicatif en France métropolitaine. Guide Anah 2026, rénovation d’ampleur.
+// https://www.anah.gouv.fr/document/guide-des-aides-financieres-0226
 export type DpeClass = "E" | "F" | "G";
 export type ChauffageType = "electrique" | "gaz" | "fioul" | "granule" | "pac" | "bois";
 export type LogementType = "maison" | "appartement";
@@ -147,27 +142,8 @@ const POSTES_REF: Record<string, { label: string; description: string; perM2: nu
   },
 };
 
-// Plafonds MaPrimeRénov' 2026 parcours accompagné
-const MPR_PLAFOND: Record<SimulateurInput["menageIncomeBracket"], number> = {
-  tres_modeste:  90_000,
-  modeste:       75_000,
-  intermediaire: 60_000,
-  superieur:     40_000,
-};
-
 const MPR_TAUX: Record<SimulateurInput["menageIncomeBracket"], number> = {
-  tres_modeste:  0.85,
-  modeste:       0.70,
-  intermediaire: 0.50,
-  superieur:     0.30,
-};
-
-// Taux d'écrêtement Anah officiel (total aides / montant travaux)
-const TAUX_ECRETEMENT: Record<SimulateurInput["menageIncomeBracket"], number> = {
-  tres_modeste: 0.95,
-  modeste: 0.80,
-  intermediaire: 0.60,
-  superieur: 0.40,
+  tres_modeste: 0.80, modeste: 0.60, intermediaire: 0.45, superieur: 0.10,
 };
 
 function parcoursPour(
@@ -178,11 +154,7 @@ function parcoursPour(
   const dejaChauffePropre = chauffage === "pac" || chauffage === "granule";
 
   if (type === "appartement") {
-    const posteChauffageApt =
-      chauffage === "gaz"
-        ? "chaudiere_gaz_condensation"
-        : "radiateurs_inertie_connectes";
-
+    const posteChauffageApt = "radiateurs_inertie_connectes";
     switch (classe) {
       case "G":
         return {
@@ -283,21 +255,6 @@ function parcoursPour(
   }
 }
 
-function ceePrime(classe: DpeClass, surface: number, zone: 1 | 2 | 3, type: LogementType): number {
-  if (type === "appartement") {
-    // Prime CEE isolation intérieure + fenêtres en appartement
-    const baseApt = classe === "G" ? 2200 : classe === "F" ? 1800 : 1200;
-    const surfaceScale = Math.min(surface / 60, 1.4);
-    return Math.round(baseApt * surfaceScale);
-  }
-
-  // Maison individuelle (BAR-TH-105 PAC + BAR-TH-129 isolation)
-  const base = classe === "G" ? 5200 : classe === "F" ? 4400 : 2800;
-  const surfaceBoost = Math.min(surface / 100, 1.5) - 1;
-  const zoneBoost = zone === 1 ? 250 : zone === 3 ? -150 : 0;
-  return Math.round(base * (1 + surfaceBoost * 0.15) + zoneBoost);
-}
-
 function factureMensuelleActuelle(classe: DpeClass, surface: number, chauffage: ChauffageType): number {
   const kwhM2An = classe === "G" ? 430 : classe === "F" ? 340 : 250;
   const priokwh: Record<ChauffageType, number> = {
@@ -321,41 +278,14 @@ function factureApres(nouvelleClasse: string, surface: number, type: LogementTyp
 function computeEcheanceLegale(classe: DpeClass, statut: StatutType): EcheanceLegale {
   const isBailleur = statut === "bailleur";
 
-  if (classe === "G") {
-    return {
-      annee: "2025",
-      statut: "Interdit de location",
-      urgence: "haute",
-      description: isBailleur
-        ? "Interdit de mise en location et de reconduction depuis le 1er janvier 2025 (loi Climat & Résilience art. 159)."
-        : "Votre logement est classé en passoire thermique maximale. Il consomme plus de 420 kWh/m²/an.",
-      sanction: isBailleur
-        ? "Amende administrative jusqu'à 20 000 € et baisse judiciaire de loyer demandée par le locataire."
-        : undefined,
-    };
-  }
-
-  if (classe === "F") {
-    return {
-      annee: "2028",
-      statut: "Interdiction au 1er janvier 2028",
-      urgence: "haute",
-      description: isBailleur
-        ? "Interdiction de location au 1er janvier 2028. Compte tenu du délai moyen de 6 à 10 mois de travaux, l'audit doit débuter en 2026."
-        : "Passoire thermique soumise à l'obligation d'audit en cas de vente. Décote moyenne à la revente : -8 % à -15 %.",
-      sanction: isBailleur
-        ? "Impossibilité légale de signer un nouveau bail à partir de 2028 sans travaux de sortie."
-        : undefined,
-    };
-  }
-
+  const annee = { G: "2025", F: "2028", E: "2034" }[classe];
   return {
-    annee: "2034",
-    statut: "Interdiction au 1er janvier 2034",
-    urgence: "informative",
-    description: isBailleur
-      ? "Logement vulnérable dont la location sera interdite en 2034. Vous disposez d'un calendrier confortable pour anticiper."
-      : "Logement énergivore au seuil de la réglementation. Travaux simples rentables dès la première année.",
+    annee,
+    statut: "Location en métropole · DPE " + classe,
+    urgence: isBailleur && classe !== "E" ? "haute" : "informative",
+    description: "Pour les baux de résidence principale concernés, le seuil de décence énergétique exclut la classe " +
+      classe + " à partir du 1er janvier " + annee + ", à la signature, au renouvellement ou à la reconduction du bail." +
+      (isBailleur ? "" : " Ce calendrier concerne la location, pas l’occupation de votre résidence."),
   };
 }
 
@@ -364,6 +294,11 @@ export function simulate(input: SimulateurInput): SimulateurResult {
   const zone = zoneFromCp(input.cp);
   const { posteIds, nouvelleClasse } = parcoursPour(input.classe, input.type, input.chauffage);
 
+  // Deux postes d’isolation distincts pour le scénario de rénovation d’ampleur.
+  if (!posteIds.includes("remplacement_fenetres")) posteIds.push("remplacement_fenetres");
+  if (input.type === "appartement" && !posteIds.includes("isolation_interieure_murs")) {
+    posteIds.push("isolation_interieure_murs");
+  }
   const postes: PosteTravauxDetail[] = [];
   let travaux = 0;
 
@@ -382,33 +317,26 @@ export function simulate(input: SimulateurInput): SimulateurResult {
     });
   }
 
-  const tauxMpr = MPR_TAUX[input.menageIncomeBracket];
-  const plafondMpr = MPR_PLAFOND[input.menageIncomeBracket];
-  const primeMpr = Math.min(plafondMpr, Math.round(travaux * tauxMpr));
-  const primeCee = ceePrime(input.classe, input.surface, zone, input.type);
-
-  // Application de la règle d'écrêtement Anah officielle 2026
-  const tauxEcretement = TAUX_ECRETEMENT[input.menageIncomeBracket];
-  const maxAides = Math.round(travaux * tauxEcretement);
-  const aidesCumul = Math.min(maxAides, primeMpr + primeCee);
-
-  const min = Math.max(500, Math.round(travaux - aidesCumul));
-  const max = Math.round(min + travaux * 0.16);
+  const gain = input.classe.charCodeAt(0) - nouvelleClasse.charCodeAt(0);
+  const plafond = gain >= 3 ? 40_000 : 30_000;
+  const eligible = postes.filter(p => !["dpe", "audit_energetique", "radiateurs_inertie_connectes"].includes(p.id))
+    .reduce((sum, p) => sum + p.coutEstime, 0);
+  const taux = MPR_TAUX[input.menageIncomeBracket];
+  const aide = (factor: number) => Math.round(Math.min(plafond, eligible * factor) * taux);
+  const primeMpr = aide(1);
+  // Les CEE sont valorisés par l’Anah dans ce parcours.
+  const primeCee = 0;
+  const min = Math.round(travaux * 0.93) - aide(0.93);
+  const max = Math.round(travaux * 1.12) - aide(1.12);
 
   const avant = factureMensuelleActuelle(input.classe, input.surface, input.chauffage);
   const apres = factureApres(nouvelleClasse, input.surface, input.type);
-  const gainFactureMensuel = Math.max(30, avant - apres);
+  const gainFactureMensuel = Math.max(0, avant - apres);
   const gainAnnuel = gainFactureMensuel * 12;
 
-  const amortissementMois = Math.max(1, Math.round(min / gainFactureMensuel));
-  const amortissementAnnees = Math.round((amortissementMois / 12) * 10) / 10;
-
-  let phraseRentabilite = "";
-  if (amortissementAnnees <= 2) {
-    phraseRentabilite = `Travaux entièrement rentabilisés en ${amortissementMois} mois grâce aux économies sur vos factures de chauffage.`;
-  } else {
-    phraseRentabilite = `Votre reste à charge est amorti en ${amortissementAnnees} ans uniquement via la baisse de consommation énergétique.`;
-  }
+  const amortissementMois = gainFactureMensuel ? Math.round((travaux - primeMpr) / gainFactureMensuel) : 0;
+  const amortissementAnnees = Math.round(amortissementMois / 12 * 10) / 10;
+  const phraseRentabilite = "Projection sur le coût central HT après aide, à prix de l’énergie constants, hors financement et entretien. Les économies réelles dépendent de vos usages.";
 
   const echeanceLegale = computeEcheanceLegale(input.classe, statut);
 
