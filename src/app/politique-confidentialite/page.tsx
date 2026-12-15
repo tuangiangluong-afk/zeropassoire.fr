@@ -37,8 +37,8 @@ export default function PolitiqueConfidentialite() {
             <p className="text-stone-700 mb-2">Nous collectons uniquement les données strictement nécessaires&nbsp;:</p>
             <ul className="text-stone-700 space-y-1">
               <li><strong>Données saisies dans le simulateur&nbsp;:</strong> classe DPE, surface, type de bien, mode de chauffage, tranche de revenus, code postal. Ces données ne sont pas directement identifiantes.</li>
-              <li><strong>Données de contact&nbsp;:</strong> adresse e-mail, et numéro de téléphone <em>uniquement si vous demandez un rappel</em>. Collectées uniquement si vous remplissez le formulaire.</li>
-              <li><strong>Consentements&nbsp;:</strong> case de mise en relation (décochée par défaut) et case « newsletter », avec horodatage.</li>
+              <li><strong>Données de contact&nbsp;:</strong> adresse e-mail. Nous demandons aussi votre prénom, nom, adresse postale, téléphone, type de travaux et délai <em>uniquement si vous demandez un rappel</em>. Collectées uniquement si vous remplissez le formulaire.</li>
+              <li><strong>Consentements&nbsp;:</strong> case de mise en relation (décochée par défaut), avec horodatage.</li>
               <li><strong>Trace technique&nbsp;:</strong> identifiant de session anonyme (localStorage), paramètres d'acquisition UTM (source, medium, campagne), gclid, fbclid.</li>
             </ul>
             <p className="text-stone-700 mt-3">
@@ -66,7 +66,7 @@ export default function PolitiqueConfidentialite() {
               courtiers en données. Elles sont transmises&nbsp;:
             </p>
             <ul className="text-stone-700 space-y-1">
-              <li><strong>à ViteUnDevis</strong>, partenaire de mise en relation en rénovation énergétique, <strong>uniquement</strong> si vous avez coché la case de mise en relation. Ce partenaire peut alors vous contacter par téléphone au sujet de votre projet&nbsp;;</li>
+              <li><strong>à ViteUnDevis</strong>, partenaire de mise en relation en rénovation énergétique, <strong>uniquement</strong> si vous avez coché la case de mise en relation. Nous transmettons vos coordonnées, les caractéristiques du projet et la preuve de consentement (date, adresse IP et page du formulaire). Votre tranche de revenus reste exclue de cet envoi. Ce partenaire peut vous contacter par téléphone au sujet de votre projet&nbsp;;</li>
               <li>à nos prestataires techniques (hébergement Supabase UE, CDN Vercel, emailing Resend, mesure d&apos;audience Google Tag Manager), qui agissent en qualité de sous-traitants au sens de l&apos;article 28 RGPD.</li>
             </ul>
             <p className="text-stone-700 mt-3">

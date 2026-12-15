@@ -30,6 +30,7 @@ Le rapport `scripts/funnel.sql` regroupe les sessions par page d’entrée sans 
 
 Les tables de `supabase/migrations` et les variables serveur `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` sont nécessaires à l’enregistrement. L’envoi des synthèses utilise `RESEND_API_KEY`, `RESEND_FROM`, `LEAD_NOTIFY_EMAIL` et éventuellement `RESEND_FALLBACK_FROM`. Le résultat en ligne reste utilisable même en cas d’erreur.
 
-Une fois accepté par [ViteUnDevis](https://www.viteundevis.com/affiliate/), définir `NEXT_PUBLIC_VITEUNDEVIS_URL` avec le lien public HTTPS approuvé, puis redéployer. Aucune donnée du projet ne figure dans ce lien. La transmission par API est indépendante et désactivée par défaut. Conserver ce mode tant que le partenaire n’a pas confirmé le format du projet, le recueil du consentement et les catégories. Ne jamais placer de clé API dans une variable publique.
+Une fois accepté par [ViteUnDevis](https://www.viteundevis.com/affiliate/), définir `NEXT_PUBLIC_VITEUNDEVIS_URL` avec le lien public HTTPS approuvé, puis redéployer. Aucune donnée du projet ne figure dans ce lien. La transmission par API nécessite un consentement distinct et ne fonctionne que sur Vercel en production.
+Le serveur utilise en priorité `VITEUNDEVIS_API_KEY`, sinon la configuration chiffrée dans le stockage privé Supabase. Une rotation de la clé de service Supabase nécessite de reconfigurer la clé partenaire. Pour suspendre les demandes, définir `VITEUNDEVIS_ENABLED=false` ou `VITEUNDEVIS_TEST_MODE=true` et redéployer. Ne jamais placer de clé dans une variable publique.
 
-Lancer `node --test scripts/test-pricing.mjs` avec Node 24 pour vérifier les scénarios du simulateur.
+Lancer `node --test scripts/test*.mjs` avec Node 24 pour tester le simulateur et les réponses partenaire sans envoi réseau. Les événements `partner_dispatch` indiquent le résultat technique. Une demande acceptée ne garantit aucun reversement.

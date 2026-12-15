@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CALLBACK_CONSENT } from "@/lib/callback";
+import { partnerKey } from "@/lib/partner-key";
+import { CALLBACK_CONSENT, WORKS, TIMING } from "@/lib/callback";
 import { simulate } from "@/lib/pricing";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase";
@@ -19,7 +20,24 @@ const ProjectSchema = z.object({
   menageIncomeBracket: z.enum(["tres_modeste", "modeste", "intermediaire", "superieur"]),
 });
 
+export async function GET() {
+  return NextResponse.json({ callback: Boolean(await partnerKey()) }, {
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+const QuoteSchema = z.object({
+  prenom: z.string().trim().min(1).max(60),
+  nom: z.string().trim().min(1).max(60),
+  address: z.string().trim().min(3).max(180),
+  zip: z.string().regex(/^\d{5}$/),
+  city: z.string().trim().min(1).max(100),
+  category: z.enum(Object.keys(WORKS) as (keyof typeof WORKS)[]),
+  timing: z.enum(Object.keys(TIMING)),
+});
+
 const LeadInputSchema = z.object({
+  quote: QuoteSchema.optional(),
   name: z.string().trim().max(120).optional().nullable(),
   email: z.string().trim().max(254).toLowerCase().regex(EMAIL_RE, "invalid_email"),
   phone: z
@@ -102,18 +120,19 @@ export async function POST(req: NextRequest) {
   }
 
   const valid = parseResult.data;
-  const nameRaw = valid.name ? valid.name.trim() : null;
+  const quote = valid.consent_callback ? valid.quote : undefined;
+  const nameRaw = quote ? [quote.prenom, quote.nom].join(" ") : valid.name || null;
   const email = valid.email;
   const phoneRaw = valid.consent_callback && valid.phone ? valid.phone.trim() : null;
   const isContact = valid.simulation.kind === "contact";
   const project = ProjectSchema.safeParse(valid.simulation.input);
-  if ((!isContact && !project.success) || (valid.consent_callback && (isContact || !phoneRaw || !nameRaw))) {
+  if ((!isContact && !project.success) || (valid.consent_callback && (isContact || !phoneRaw || !quote))) {
     return NextResponse.json({ error: "invalid_project" }, { status: 400 });
   }
   const simulation = !isContact && project.success ? {
     input: project.data, result: { ...simulate(project.data) }, attribution: valid.simulation.attribution,
     page: valid.simulation.page === "/" ? "/" : "/simulateur",
-    ...(valid.consent_callback ? { consent_text: CALLBACK_CONSENT } : {}),
+    ...(quote ? { consent_text: CALLBACK_CONSENT, category: quote.category, timing: quote.timing } : {}),
   } : { kind: "contact", page: "/contact", message: String(valid.simulation.message || "").slice(0, 4000) };
 
   const consentCallback = valid.consent_callback;
@@ -151,7 +170,7 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await client.from("leads").insert(record).select("id").single();
   if (error || !data) {
-    console.error("[zeropassoire][supabase][lead]", error);
+    console.error("[zeropassoire][supabase][lead]", error?.code);
     return NextResponse.json({ error: "storage_failed" }, { status: 500 });
   }
 
@@ -168,20 +187,22 @@ export async function POST(req: NextRequest) {
     email, phone: phoneRaw, simulation: simulationWithMeta, consentCallback, leadId: data.id,
   });
   const dispatch = async () => {
-    if (!consentCallback || !phoneRaw || !project.success || !nameRaw) return;
+    if (!quote || !phoneRaw || !project.success) return null;
     const input = project.data;
-    const [prenom, ...rest] = nameRaw.split(/\s+/);
     const result = await pushLeadToViteUnDevis({
-      prenom, nom: rest.join(" "), email, phone: phoneRaw, postalCode: input.cp,
-      typeLogement: input.type, statut: input.statut, surface: input.surface, classeDpe: input.classe,
-      leadId: data.id, clientIp, pageUrl: "https://www.zeropassoire.fr" + simulation.page,
-    });
+      ...quote, email, phone: phoneRaw, projectZip: input.cp, apartment: input.type === "appartement",
+      description: WORKS[quote.category] + " pour un logement de " + input.surface + " m², DPE " +
+        input.classe + ", chauffage actuel " + input.chauffage + ", propriétaire " + input.statut + ".",
+      clientIp, consent: CALLBACK_CONSENT, page: simulation.page,
+    }, await partnerKey());
     await event("partner_dispatch", {
-      outcome: result.skipped ?? (result.error ? "error" : "response_received"),
-    });
+      lead_id: data.id, category: quote.category, ...result,
+    }).catch(() => console.error("Partner event unavailable"));
+    return result.outcome;
   };
-  const [delivery] = await Promise.allSettled([emailTask, stored, dispatch()]);
+  const [delivery, , dispatchResult] = await Promise.allSettled([emailTask, stored, dispatch()]);
+  const partner = dispatchResult.status === "fulfilled" ? dispatchResult.value : "error";
   const emailSent = !isContact && delivery.status === "fulfilled" && delivery.value.ok;
   if (!isContact && !emailSent) console.error("Synthesis delivery unavailable", data.id);
-  return NextResponse.json({ ok: true, id: data.id, emailSent });
+  return NextResponse.json({ ok: true, id: data.id, emailSent, partner });
 }

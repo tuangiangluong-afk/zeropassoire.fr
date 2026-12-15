@@ -1,12 +1,17 @@
 "use client";
-import { CALLBACK_CONSENT } from "@/lib/callback";
-import { useState } from "react";
+import { CALLBACK_CONSENT, WORKS, TIMING } from "@/lib/callback";
+import { useEffect, useState } from "react";
 import { Mail, Loader2, CheckCircle2 } from "lucide-react";
 import { readFirstTouch, sessionId, track } from "@/components/Attribution";
 import type { SimulateurInput, SimulateurResult } from "@/lib/pricing";
 
 export default function LeadCaptureCard({ state, result }: { state: SimulateurInput; result: SimulateurResult }) {
   const quoteUrl = process.env.NEXT_PUBLIC_VITEUNDEVIS_URL;
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    fetch("/api/leads").then(r => r.json()).then(data => setAvailable(data.callback === true))
+      .catch(() => setAvailable(false));
+  }, []);
   const [callback, setCallback] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -30,14 +35,26 @@ export default function LeadCaptureCard({ state, result }: { state: SimulateurIn
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: fields.get("email"), name: callback ? fields.get("name") : null, phone: callback ? phone : null,
+          email: fields.get("email"), quote: callback ? {
+            prenom: fields.get("prenom"), nom: fields.get("nom"), address: fields.get("address"),
+            zip: fields.get("zip"), city: fields.get("city"), category: fields.get("category"), timing: fields.get("timing"),
+          } : undefined,
+          phone: callback ? phone : null,
           simulation: { input: state, result, attribution, page: location.pathname },
           consent_callback: callback, consent_newsletter: false, utm: attribution, session_id: sessionId(),
         }),
       });
       const data = await r.json();
+      if (r.status === 400) {
+        setError("Vérifiez vos coordonnées et les informations du projet.");
+        return;
+      }
       if (!r.ok || !data.ok) throw new Error();
-      setMessage((callback ? "Demande de rappel enregistrée. " : "") +
+      const status = !callback ? "" : data.partner === "accepted" ? "Demande transmise à ViteUnDevis. "
+        : data.partner === "duplicate" ? "ViteUnDevis a déjà reçu cette demande. "
+        : data.partner === "rejected" || data.partner === "skipped" ? "Demande de rappel non acceptée. "
+        : "Transmission à ViteUnDevis non confirmée. ";
+      setMessage(status +
         (data.emailSent ? "Votre synthèse a été envoyée par e-mail." : "Envoi par e-mail indisponible. Utilisez « Imprimer / PDF » pour garder votre estimation."));
     } catch {
       setError("Enregistrement impossible pour le moment. Votre estimation reste disponible et imprimable.");
@@ -65,14 +82,30 @@ export default function LeadCaptureCard({ state, result }: { state: SimulateurIn
           <label className="block text-sm font-semibold">Votre e-mail pour recevoir la synthèse
             <input className={inputStyle} type="email" name="email" autoComplete="email" maxLength={254} required placeholder="vous@exemple.fr" />
           </label>
-          <label className="flex items-start gap-3 text-sm cursor-pointer">
+          {available && <label className="flex items-start gap-3 text-sm cursor-pointer">
             <input className="mt-1 h-5 w-5 shrink-0 accent-brand-700" type="checkbox" checked={callback}
               onChange={(e) => { setCallback(e.target.checked); setError(""); track("callback_choice", { selected: e.target.checked }); }} />
             <span><strong>Je souhaite aussi être rappelé pour des devis.</strong> {CALLBACK_CONSENT} Ce choix est facultatif.</span>
-          </label>
+          </label>}
           {callback && (
-            <div className="grid gap-3 sm:grid-cols-2 text-sm font-semibold">
-              <label>Prénom et nom<input name="name" className={inputStyle} autoComplete="name" required maxLength={120} /></label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm font-semibold">
+              <label>Travaux souhaités
+                <select className={inputStyle} name="category" required defaultValue="">
+                  <option value="" disabled>Choisir les travaux</option>
+                  {Object.entries(WORKS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </label>
+              <label>Quand souhaitez-vous commencer ?
+                <select className={inputStyle} name="timing" required defaultValue="">
+                  <option value="" disabled>Choisir un délai</option>
+                  {Object.entries(TIMING).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </label>
+              <label>Prénom<input name="prenom" className={inputStyle} autoComplete="given-name" required maxLength={60} /></label>
+              <label>Nom<input name="nom" className={inputStyle} autoComplete="family-name" required maxLength={60} /></label>
+              <label className="sm:col-span-2">Adresse actuelle<input name="address" className={inputStyle} autoComplete="address-line1" required minLength={3} maxLength={180} /></label>
+              <label>Code postal actuel<input name="zip" className={inputStyle} autoComplete="postal-code" defaultValue={state.statut === "occupant" ? state.cp : ""} inputMode="numeric" pattern="[0-9]{5}" required /></label>
+              <label>Ville actuelle<input name="city" className={inputStyle} autoComplete="address-level2" required maxLength={100} /></label>
               <label>Téléphone<input name="phone" className={inputStyle} autoComplete="tel" type="tel" required placeholder="06 12 34 56 78" /></label>
             </div>
           )}

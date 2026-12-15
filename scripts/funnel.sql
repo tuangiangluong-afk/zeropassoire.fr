@@ -28,3 +28,12 @@ select coalesce(landing, '(inconnue)') as entree, count(*) as sessions,
        count(*) filter (where partner) as clics_partenaire
 from sessions full join requests using (session_id)
 group by 1 order by demandes_enregistrees desc, sessions desc;
+
+-- Réponses techniques de ViteUnDevis par catégorie sur 30 jours.
+select properties->>'category' as categorie,
+       properties->>'outcome' as resultat,
+       count(*) as demandes
+from public.events
+where event_name = 'partner_dispatch'
+  and created_at >= now() - interval '30 days'
+group by 1, 2 order by 1, 2;
