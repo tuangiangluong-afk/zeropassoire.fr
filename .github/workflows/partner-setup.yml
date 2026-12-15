@@ -1,0 +1,42 @@
+name: Configure partner storage
+on: workflow_dispatch
+permissions: {}
+jobs:
+  setup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Seal partner configuration in private storage
+        env:
+          URL_BASE: ${{ secrets.SUPABASE_URL }}
+          ROLE: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PARTNER: ${{ secrets.VUD_SETUP_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {randomBytes,hkdfSync,createCipheriv,createDecipheriv} from 'node:crypto'
+          const {URL_BASE,ROLE,PARTNER}=process.env
+          if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(URL_BASE) || !ROLE || PARTNER.length!==36) throw Error('Configuration')
+          async function call(path,body) {
+            const res=await fetch(new URL('/storage/v1/'+path,URL_BASE),{
+              method:body?'POST':'GET',redirect:'error',
+              headers:{apikey:ROLE,authorization:'Bearer '+ROLE,'Content-Type':'application/json'},
+              body:body && JSON.stringify(body)
+            })
+            if(!res.ok) throw Error(path+' '+res.status)
+            return res.json()
+          }
+          const id='zp-private-config'
+          if(!(await call('bucket')).some(b=>b.id===id)) await call('bucket',{id,name:id,public:false})
+          if((await call('bucket/'+id)).public!==false) throw Error('Bucket visibility')
+          const key=hkdfSync('sha256',ROLE,'zeropassoire.fr','viteundevis-v1',32)
+          const iv=randomBytes(12)
+          const cipher=createCipheriv('aes-256-gcm',key,iv)
+          const data=Buffer.concat([cipher.update(PARTNER),cipher.final()])
+          const path='object/'+id+'/vud.json'
+          await call(path,{iv:iv.toString('hex'),tag:cipher.getAuthTag().toString('hex'),data:data.toString('hex')})
+          const box=await call(path)
+          const d=createDecipheriv('aes-256-gcm',key,Buffer.from(box.iv,'hex'))
+          d.setAuthTag(Buffer.from(box.tag,'hex'))
+          if(Buffer.concat([d.update(Buffer.from(box.data,'hex')),d.final()]).toString()!==PARTNER) throw Error('Verification')
+          console.log('Private storage verified')
+          JS
